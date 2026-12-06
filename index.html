@@ -709,4 +709,393 @@
       return `https://wa.me/${num}?text=${encodeURIComponent(texto)}`;
     }
 
-    
+    /* ================= RENDERIZADO Y FILTROS ================= */
+    function setFiltroDiaAviso(dia) {
+      filtroDiaAvisoActivo = dia;
+      [null, 6, 8, 14, 16].forEach(d => {
+        const id = d === null ? 'btn-dia-todos' : `btn-dia-${d}`;
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        if (d === dia) {
+          btn.className = 'px-3 py-1 rounded-lg bg-[#2d6a4f] text-white font-bold';
+        } else {
+          btn.className = 'px-3 py-1 rounded-lg bg-[#f4f7f5] hover:bg-[#e8f3ee] text-slate-700 border border-[#d8e2dc] font-bold';
+        }
+      });
+      renderizarCreditos();
+    }
+
+    function manejarCambioAtajoFecha() {
+      const select = document.getElementById('filtro-atajo-fecha');
+      const contenedor = document.getElementById('contenedor-fechas-exactas');
+      if (!select || !contenedor) return;
+
+      if (select.value === 'personalizada') {
+        contenedor.classList.remove('hidden');
+        const desdeInput = document.getElementById('filtro-fecha-desde');
+        const hastaInput = document.getElementById('filtro-fecha-hasta');
+        if (desdeInput && !desdeInput.value) {
+          const hoy = formatearFechaLocal(new Date());
+          desdeInput.value = hoy;
+          if (hastaInput && !hastaInput.value) hastaInput.value = hoy;
+        }
+      } else {
+        contenedor.classList.add('hidden');
+      }
+
+      renderizarCreditos();
+    }
+
+    function limpiarFiltrosFechas() {
+      const select = document.getElementById('filtro-atajo-fecha');
+      const desdeInput = document.getElementById('filtro-fecha-desde');
+      const hastaInput = document.getElementById('filtro-fecha-hasta');
+      const contenedor = document.getElementById('contenedor-fechas-exactas');
+
+      if (select) select.value = 'todas';
+      if (desdeInput) desdeInput.value = '';
+      if (hastaInput) hastaInput.value = '';
+      if (contenedor) contenedor.classList.add('hidden');
+
+      renderizarCreditos();
+    }
+
+    function obtenerRangoFechaActivo() {
+      const select = document.getElementById('filtro-atajo-fecha');
+      const atajo = select ? select.value : 'todas';
+      const hoyDate = new Date();
+      const hoyStr = formatearFechaLocal(hoyDate);
+
+      if (atajo === 'todas' || !atajo) return null;
+      if (atajo === 'hoy') return { desde: hoyStr, hasta: hoyStr };
+      if (atajo === 'ayer') {
+        const d = fechaHaceDias(1);
+        return { desde: d, hasta: d };
+      }
+      if (atajo === 'anteayer') {
+        const d = fechaHaceDias(2);
+        return { desde: d, hasta: d };
+      }
+      if (atajo === 'semana_pasada') {
+        return { desde: fechaHaceDias(7), hasta: hoyStr };
+      }
+      if (atajo === 'hace_un_mes') {
+        const d = new Date();
+        d.setMonth(d.getMonth() - 1);
+        return { desde: formatearFechaLocal(d), hasta: hoyStr };
+      }
+      if (atajo === 'personalizada') {
+        const desde = (document.getElementById('filtro-fecha-desde')?.value || '').trim();
+        const hasta = (document.getElementById('filtro-fecha-hasta')?.value || '').trim();
+        if (!desde && !hasta) return null;
+        return {
+          desde: desde || '0000-01-01',
+          hasta: hasta || '9999-12-31'
+        };
+      }
+      return null;
+    }
+
+    function claveCliente(fac) {
+      const ci = (fac.ci || '').trim().toUpperCase();
+      const nombre = (fac.cliente_nombre || '').trim().toLowerCase();
+      return ci || nombre;
+    }
+
+    function construirResumenPorCliente(facturasAnalizadas) {
+      const mapa = new Map();
+      facturasAnalizadas.forEach(item => {
+        const key = claveCliente(item);
+        if (!key) return;
+        const actual = mapa.get(key) || {
+          cantidadFacturas: 0,
+          totalSaldoUsd: 0,
+          totalSaldoBs: 0
+        };
+        actual.cantidadFacturas += 1;
+        actual.totalSaldoUsd = Number((actual.totalSaldoUsd + item.calc.saldoUsd).toFixed(2));
+        actual.totalSaldoBs = Number((actual.totalSaldoBs + item.calc.montoBs).toFixed(2));
+        mapa.set(key, actual);
+      });
+      return mapa;
+    }
+
+    function calcularPagosRecibidosHoy() {
+      const hoyStr = formatearFechaLocal(new Date());
+      const tasaBcv = Number(state.tasas.bcv_usd) || 1;
+      const pagosHoy = (state.pagos_hoy || []).filter(p => p.fecha === hoyStr);
+
+      let totalBs = 0;
+      let totalUsd = 0;
+
+      pagosHoy.forEach(p => {
+        const montoBs = Number(p.monto_bs) || 0;
+        const montoUsd = Number(p.monto_usd) || (montoBs / tasaBcv);
+        totalBs += montoBs;
+        totalUsd += montoUsd;
+      });
+
+      return {
+        totalBs: Number(totalBs.toFixed(2)),
+        totalUsd: Number(totalUsd.toFixed(2))
+      };
+    }
+
+    function obtenerFacturasProcesadas() {
+      const q = (document.getElementById('filtro-busqueda')?.value || '').trim().toLowerCase();
+      const ubi = document.getElementById('filtro-ubicacion')?.value || 'todas';
+      const tramoFiltro = document.getElementById('filtro-tramo')?.value || 'todos';
+      const modalidadFiltro = document.getElementById('filtro-modalidad')?.value || 'todas';
+      const rangoFecha = obtenerRangoFechaActivo();
+
+      return state.facturas
+        .filter(f => f.estado !== 'pagada')
+        .map(f => ({ ...f, calc: analizarFactura(f) }))
+        .filter(item => {
+          const modalidadItem = item.modalidad || 'Delivery';
+          if (ubi !== 'todas' && item.ubicacion !== ubi) return false;
+          if (tramoFiltro !== 'todos' && String(item.calc.tramo) !== tramoFiltro) return false;
+          if (modalidadFiltro !== 'todas' && modalidadItem !== modalidadFiltro) return false;
+          if (filtroDiaAvisoActivo !== null && item.calc.dias !== filtroDiaAvisoActivo) return false;
+
+          if (rangoFecha) {
+            const fechaFac = (item.fecha_factura || '').slice(0, 10);
+            if (!fechaFac || fechaFac < rangoFecha.desde || fechaFac > rangoFecha.hasta) return false;
+          }
+
+          if (q) {
+            const texto = `${item.cliente_nombre} ${item.ci} ${item.telefono || ''} ${item.calc.resumenProductos} ${item.ubicacion} ${modalidadItem} ${item.codigo || ''}`.toLowerCase();
+            if (!texto.includes(q)) return false;
+          }
+          return true;
+        })
+        // Siempre ordenadas de MAYOR deuda a MENOR deuda
+        .sort((a, b) => b.calc.montoBs - a.calc.montoBs);
+    }
+
+    async function marcarFacturaPagada(idFactura) {
+      const fac = state.facturas.find(f => f.id === idFactura);
+      if (!fac) return;
+
+      const calc = analizarFactura(fac);
+      const saldoPendienteUsd = calc.saldoUsd;
+      const saldoPendienteBs = calc.montoBs;
+
+      const tipoPago = prompt(
+        `Factura ${fac.codigo || fac.id} • ${fac.cliente_nombre}\n` +
+        `Saldo pendiente: $${saldoPendienteUsd.toFixed(2)} USD (${fmtBs(saldoPendienteBs)})\n\n` +
+        `Escribe "T" para PAGO TOTAL o "P" para PAGO PARCIAL:`,
+        'T'
+      );
+      if (!tipoPago) return;
+
+      const opcion = tipoPago.trim().toUpperCase();
+      let abonoUsd = saldoPendienteUsd;
+      let abonoBs = saldoPendienteBs;
+
+      if (opcion === 'P') {
+        const entradaUsd = prompt(
+          `Ingresa el monto abonado en USD ($)\n(Máximo pendiente: $${saldoPendienteUsd.toFixed(2)})`,
+          saldoPendienteUsd.toFixed(2)
+        );
+        if (entradaUsd === null) return;
+        const montoIngresado = Number(String(entradaUsd).replace(',', '.'));
+        if (!Number.isFinite(montoIngresado) || montoIngresado <= 0) {
+          toast('Monto de abono inválido.');
+          return;
+        }
+        if (montoIngresado > saldoPendienteUsd + 0.009) {
+          toast('El abono no puede superar el saldo pendiente.');
+          return;
+        }
+        abonoUsd = Number(Math.min(saldoPendienteUsd, montoIngresado).toFixed(2));
+        abonoBs = Number((abonoUsd * calc.tasaUsar).toFixed(2));
+      } else if (opcion !== 'T') {
+        toast('Selecciona "T" para total o "P" para parcial.');
+        return;
+      }
+
+      const nuevoAbonoAcumulado = Number(((Number(fac.abonado_usd ?? fac.pagado_usd ?? 0)) + abonoUsd).toFixed(2));
+      fac.abonado_usd = nuevoAbonoAcumulado;
+
+      const restanteUsd = Math.max(0, Number((calc.montoUsd - nuevoAbonoAcumulado).toFixed(2)));
+      if (restanteUsd <= 0.009) {
+        fac.abonado_usd = calc.montoUsd;
+        fac.estado = 'pagada';
+      } else {
+        fac.estado = 'abono_parcial';
+      }
+
+      state.pagos_hoy.push({
+        id: `pay_${Date.now()}`,
+        factura_id: fac.id,
+        cliente_nombre: fac.cliente_nombre,
+        fecha: formatearFechaLocal(new Date()),
+        monto_usd: abonoUsd,
+        monto_bs: abonoBs,
+        tipo: restanteUsd <= 0.009 ? 'total' : 'parcial'
+      });
+
+      await guardarEstado(true);
+      renderizarCreditos();
+      toast(
+        restanteUsd <= 0.009
+          ? `Factura de ${fac.cliente_nombre} marcada como pagada.`
+          : `Abono de $${abonoUsd.toFixed(2)} registrado. Restan $${restanteUsd.toFixed(2)}.`
+      );
+    }
+
+    function renderizarCreditos() {
+      const todasActivas = state.facturas
+        .filter(f => f.estado !== 'pagada')
+        .map(f => ({ ...f, calc: analizarFactura(f) }));
+
+      const resumenClientes = construirResumenPorCliente(todasActivas);
+
+      // KPIs globales (basados en saldo pendiente real)
+      let totalUsd = 0, totalBs = 0, totalGananciaBs = 0, totalGananciaUsd = 0;
+      todasActivas.forEach(x => {
+        totalUsd += x.calc.saldoUsd;
+        totalBs += x.calc.montoBs;
+        totalGananciaBs += x.calc.gananciaBs;
+        totalGananciaUsd += x.calc.gananciaUsd;
+      });
+
+      const pagosHoy = calcularPagosRecibidosHoy();
+
+      document.getElementById('kpi-facturas').textContent = todasActivas.length;
+      document.getElementById('kpi-total-usd').textContent = `$${totalUsd.toFixed(2)}`;
+      document.getElementById('kpi-total-bs').textContent = fmtBs(totalBs);
+      document.getElementById('kpi-ganancia-bs').textContent = fmtBs(totalGananciaBs);
+      document.getElementById('kpi-ganancia-usd').textContent = `Equiv: $${totalGananciaUsd.toFixed(2)} USD`;
+
+      const kpiPagosHoyBs = document.getElementById('kpi-pagos-hoy-bs');
+      const kpiPagosHoyUsd = document.getElementById('kpi-pagos-hoy-usd');
+      if (kpiPagosHoyBs) kpiPagosHoyBs.textContent = fmtBs(pagosHoy.totalBs);
+      if (kpiPagosHoyUsd) kpiPagosHoyUsd.textContent = `Equiv: $${pagosHoy.totalUsd.toFixed(2)} USD`;
+
+      // Avisos automáticos del día (6, 8, 14 y 16)
+      const avisosHoy = todasActivas.filter(x => [6, 8, 14, 16].includes(x.calc.dias));
+      const panelAvisos = document.getElementById('panel-alertas-dias');
+      const listaAvisos = document.getElementById('lista-avisos-hoy');
+      if (avisosHoy.length > 0) {
+        panelAvisos.classList.remove('hidden');
+        document.getElementById('contador-avisos-hoy').textContent = `${avisosHoy.length} aviso(s)`;
+        listaAvisos.innerHTML = avisosHoy.map(item => `
+          <div class="rounded-xl bg-white border border-[#d8e2dc] p-3 flex items-center justify-between gap-3">
+            <div class="text-xs">
+              <span class="inline-block px-2 py-0.5 rounded-md bg-[#e8f3ee] text-[#1b4332] font-extrabold text-[10px] mb-1">
+                ${item.calc.tipoAviso}
+              </span>
+              <p class="font-extrabold text-slate-800">${item.cliente_nombre} (${item.ci})</p>
+              <p class="text-slate-500">${item.calc.resumenProductos} • ${fmtBs(item.calc.montoBs)}</p>
+            </div>
+            <a href="${urlWhatsApp(item.telefono, item.calc.mensajeAuto)}" target="_blank" rel="noopener"
+               class="shrink-0 px-3 py-2 rounded-xl bg-[#2d6a4f] hover:bg-[#1b4332] text-white font-extrabold text-[11px]">
+              Enviar WhatsApp
+            </a>
+          </div>
+        `).join('');
+      } else {
+        panelAvisos.classList.add('hidden');
+      }
+
+      // Renderizar tarjetas limpias
+      const filtradas = obtenerFacturasProcesadas();
+      const grid = document.getElementById('grid-creditos');
+
+      if (filtradas.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full rounded-2xl bg-[#f8faf9] border border-[#d8e2dc] p-8 text-center text-xs text-slate-500">
+            No hay facturas que coincidan con los filtros seleccionados.
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtradas.map(item => {
+        const c = item.calc;
+        const primerItem = c.items[0];
+        const pvpDisplay = c.items.length === 1 ? `$${Number(primerItem.pvp).toFixed(2)}` : 'Varios';
+        const modalidad = item.modalidad || 'Delivery';
+        const iconoModalidad = modalidad === 'Retiro en tienda' ? '🏪' : '🛵';
+        const infoCliente = resumenClientes.get(claveCliente(item));
+        const tieneMultiples = infoCliente && infoCliente.cantidadFacturas > 1;
+
+        return `
+          <article class="rounded-2xl bg-white border-2 ${c.borderStyle} p-4 sm:p-5 flex flex-col justify-between gap-3.5 transition hover:shadow-md">
+            <!-- FILA SUPERIOR: CLIENTE, CI Y TRAMO -->
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="font-extrabold text-base text-[#1b4332]">${item.cliente_nombre}</h3>
+                  <span class="text-xs font-bold text-slate-400">• ${item.ci}</span>
+                  ${item.abonadoUsd > 0 ? `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-extrabold">Abono parcial</span>` : ''}
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">
+                  📍 <strong>${item.ubicacion}</strong> • ${iconoModalidad} <strong>${modalidad}</strong>
+                </p>
+                ${tieneMultiples ? `
+                  <p class="text-[11px] font-bold text-[#2d6a4f] mt-1">
+                    Cliente con ${infoCliente.cantidadFacturas} facturas activas • Suma total: $${infoCliente.totalSaldoUsd.toFixed(2)} (${fmtBs(infoCliente.totalSaldoBs)})
+                  </p>
+                ` : ''}
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold ${c.badgeStyle}">
+                ${c.dias} días • ${c.tramoNombre}
+              </span>
+            </div>
+
+            <!-- DETALLE DEL PRODUCTO Y FECHA -->
+            <div class="rounded-xl bg-[#f8faf9] border border-[#e6eee9] px-3.5 py-2.5 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+              <div>
+                <span class="text-[10px] uppercase font-bold text-slate-400 block">Producto</span>
+                <strong class="text-slate-800">${c.resumenProductos}</strong>
+              </div>
+              <div>
+                <span class="text-[10px] uppercase font-bold text-slate-400 block">PVP × Cant</span>
+                <strong class="text-slate-800">${pvpDisplay} × ${c.cantidadTotal}</strong>
+              </div>
+              <div>
+                <span class="text-[10px] uppercase font-bold text-slate-400 block">Fecha Factura</span>
+                <strong class="text-slate-800">${item.fecha_factura}</strong>
+              </div>
+              <div>
+                <span class="text-[10px] uppercase font-bold text-slate-400 block">Tasa (${c.tasaEtiqueta})</span>
+                <strong class="text-[#2d6a4f]">${c.tasaUsar.toFixed(2)} Bs</strong>
+              </div>
+            </div>
+
+            <!-- MONTOS Y GANANCIA POR INTERÉS -->
+            <div class="grid grid-cols-3 gap-2 text-xs pt-1">
+              <div class="rounded-xl bg-[#f4f7f5] p-2.5">
+                <span class="text-[10px] font-bold text-slate-400 block">${c.abonadoUsd > 0 ? 'Saldo Pendiente ($)' : 'Total Crédito ($)'}</span>
+                <strong class="text-sm font-extrabold text-[#1b4332]">$${c.saldoUsd.toFixed(2)}</strong>
+                ${c.abonadoUsd > 0 ? `<span class="text-[10px] text-slate-500 block">Abonado: $${c.abonadoUsd.toFixed(2)}</span>` : ''}
+              </div>
+              <div class="rounded-xl bg-[#f4f7f5] p-2.5">
+                <span class="text-[10px] font-bold text-slate-400 block">Monto en Bs</span>
+                <strong class="text-sm font-extrabold text-slate-800">${fmtBs(c.montoBs)}</strong>
+              </div>
+              <div class="rounded-xl bg-[#edf7f1] border border-[#cde7d8] p-2.5">
+                <span class="text-[10px] font-bold text-[#2d6a4f] block">Ganancia Interés</span>
+                <strong class="text-sm font-extrabold text-[#1b4332]">${fmtBs(c.gananciaBs)}</strong>
+                <span class="text-[10px] text-[#40916c] block">($${c.gananciaUsd.toFixed(2)})</span>
+              </div>
+            </div>
+
+            <!-- ACCIONES: MENSAJE AUTOMÁTICO + REGISTRAR PAGO / ABONO -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+              <a href="${urlWhatsApp(item.telefono, c.mensajeAuto)}" target="_blank" rel="noopener"
+                 class="px-3.5 py-2 rounded-xl bg-[#e8f3ee] hover:bg-[#d8f3dc] text-[#1b4332] font-extrabold text-xs transition">
+                💬 Enviar Msj Automático ${c.tipoAviso ? `(${c.dias}d)` : ''}
+              </a>
+              <button onclick="marcarFacturaPagada('${item.id}')"
+                 class="px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-50 text-slate-600 hover:text-[#1b4332] border border-[#d8e2dc] font-bold text-xs transition">
+                ✓ Registrar Pago / Abono
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
