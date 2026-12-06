@@ -245,4 +245,117 @@
     </section>
   </main>
 
+  <!-- ==================== MODAL TOP 3 DEUDAS MÁS ANTIGUAS ==================== -->
+  <div id="modal-top-antiguas" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white border border-[#d8e2dc] rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+      <div class="flex justify-between items-start">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase text-[#2d6a4f]">Control de Antigüedad</span>
+          <h3 class="text-lg font-extrabold text-[#1b4332]">Top 3 Deudas Más Antiguas</h3>
+        </div>
+        <button onclick="cerrarModalTopAntiguas()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none">&times;</button>
+      </div>
+
+      <div id="contenido-top-3" class="space-y-2.5 text-xs"></div>
+
+      <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-100">
+        <button onclick="descargarTop3Excel()" class="px-4 py-2 rounded-xl bg-[#2d6a4f] hover:bg-[#1b4332] text-white font-extrabold text-xs">
+          Guardar / Descargar Top 3 (.xlsx)
+        </button>
+        <button onclick="cerrarModalTopAntiguas()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL NUEVA FACTURA DE CRÉDITO ==================== -->
+  <div id="modal-nueva-factura" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white border border-[#d8e2dc] rounded-2xl max-w-xl w-full p-6 shadow-xl max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex justify-between items-start">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase text-[#2d6a4f]">Beto Burgers • Registro</span>
+          <h3 class="text-lg font-extrabold text-[#1b4332]">Registrar Nueva Factura a Crédito</h3>
+          <p class="text-xs text-slate-500">Cada factura se registra por separado aunque el cliente ya tenga otra activa.</p>
+        </div>
+        <button onclick="cerrarModalNuevaFactura()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none">&times;</button>
+      </div>
+
+      <form onsubmit="guardarNuevaFactura(event)" class="space-y-3 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Nombre del Cliente *</label>
+            <input id="nf-cliente" type="text" required placeholder="Ej. Carlos Mendoza" class="w-full px-3 py-2 rounded-xl input-soft font-semibold" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Cédula (CI) *</label>
+            <input id="nf-ci" type="text" required placeholder="Ej. V-24510890" class="w-full px-3 py-2 rounded-xl input-soft font-semibold" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Teléfono WhatsApp *</label>
+            <input id="nf-telefono" type="text" required placeholder="Ej. 0414-5551234" class="w-full px-3 py-2 rounded-xl input-soft font-semibold" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Ubicación *</label>
+            <select id="nf-ubicacion" required class="w-full px-3 py-2 rounded-xl input-soft font-bold">
+              <option value="Ubicación 1">Ubicación 1</option>
+              <option value="Ubicación 2">Ubicación 2</option>
+              <option value="Ubicación 3">Ubicación 3</option>
+              <option value="Ubicación 4">Ubicación 4</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Modalidad *</label>
+            <select id="nf-modalidad" required class="w-full px-3 py-2 rounded-xl input-soft font-bold">
+              <option value="Delivery">Delivery</option>
+              <option value="Retiro en tienda">Retiro en tienda</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block font-bold text-slate-600 mb-1">Dirección *</label>
+            <input id="nf-direccion" type="text" required placeholder="Sector, calle, casa/edificio" class="w-full px-3 py-2 rounded-xl input-soft font-semibold" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Fecha de Factura *</label>
+            <input id="nf-fecha" type="date" required class="w-full px-3 py-2 rounded-xl input-soft font-semibold" />
+          </div>
+        </div>
+
+        <!-- PRODUCTO, PVP Y CANTIDAD -->
+        <div class="rounded-xl bg-[#f8faf9] border border-[#d8e2dc] p-3.5 space-y-3">
+          <p class="font-extrabold text-[#1b4332]">Detalle del Producto</p>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+            <div class="sm:col-span-6">
+              <label class="block font-bold text-slate-600 mb-1">Nombre Producto *</label>
+              <input id="nf-producto" type="text" required placeholder="Ej. Hamburguesa Beto" class="w-full px-3 py-2 rounded-xl input-soft font-semibold" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block font-bold text-slate-600 mb-1">PVP ($) *</label>
+              <input id="nf-pvp" type="number" step="0.01" min="0.01" oninput="actualizarPreviewNuevaFactura()" required placeholder="5.00" class="w-full px-3 py-2 rounded-xl input-soft font-bold" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block font-bold text-slate-600 mb-1">Cantidad *</label>
+              <input id="nf-cantidad" type="number" min="1" value="1" oninput="actualizarPreviewNuevaFactura()" required class="w-full px-3 py-2 rounded-xl input-soft font-bold text-center" />
+            </div>
+          </div>
+
+          <div class="flex justify-between items-center pt-2 border-t border-[#e6eee9]">
+            <span class="font-bold text-slate-500">Total Crédito ($):</span>
+            <span id="nf-preview-usd" class="text-base font-extrabold text-[#2d6a4f]">$0.00 USD</span>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-[#2d6a4f] hover:bg-[#1b4332] text-white font-extrabold text-xs transition">
+          Guardar Factura de Crédito
+        </button>
+      </form>
+    </div>
+  </div>
+
   
