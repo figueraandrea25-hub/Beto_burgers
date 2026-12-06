@@ -138,4 +138,111 @@
         </div>
       </div>
 
-      
+      <!-- BARRA DE BÚSQUEDA + FILTROS (UBICACIÓN, TRAMO, MODALIDAD Y FECHAS) -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+        <div class="md:col-span-4">
+          <label class="block text-[11px] font-bold text-slate-500 mb-1">Buscar cliente, teléfono, CI o producto</label>
+          <input
+            id="filtro-busqueda"
+            type="text"
+            oninput="renderizarCreditos()"
+            placeholder="🔍 Ej. Carlos, 0414-5551234, V-24510890..."
+            class="w-full px-3.5 py-2.5 rounded-xl input-soft text-xs font-semibold"
+          />
+        </div>
+
+        <div class="md:col-span-3">
+          <label class="block text-[11px] font-bold text-slate-500 mb-1">Filtrar por Ubicación</label>
+          <select id="filtro-ubicacion" onchange="renderizarCreditos()" class="w-full px-3.5 py-2.5 rounded-xl input-soft text-xs font-bold">
+            <option value="todas">Todas las ubicaciones (4)</option>
+            <option value="Ubicación 1">Ubicación 1</option>
+            <option value="Ubicación 2">Ubicación 2</option>
+            <option value="Ubicación 3">Ubicación 3</option>
+            <option value="Ubicación 4">Ubicación 4</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-3">
+          <label class="block text-[11px] font-bold text-slate-500 mb-1">Filtrar por Tramo</label>
+          <select id="filtro-tramo" onchange="renderizarCreditos()" class="w-full px-3.5 py-2.5 rounded-xl input-soft text-xs font-bold">
+            <option value="todos">Todas las tasas</option>
+            <option value="1">BCV 1 • Verde (0–7d)</option>
+            <option value="2">Promedio 2 • Amarillo (8–15d)</option>
+            <option value="3">Euro 3 • Rojo (+15d)</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-2">
+          <label class="block text-[11px] font-bold text-slate-500 mb-1">Modalidad</label>
+          <select id="filtro-modalidad" onchange="renderizarCreditos()" class="w-full px-3.5 py-2.5 rounded-xl input-soft text-xs font-bold">
+            <option value="todas">Todas</option>
+            <option value="Delivery">Delivery</option>
+            <option value="Retiro en tienda">Retiro en tienda</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-4 space-y-2">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 mb-1">Filtrar por fecha</label>
+            <select id="filtro-atajo-fecha" onchange="manejarCambioAtajoFecha()" class="w-full px-3.5 py-2.5 rounded-xl input-soft text-xs font-bold">
+              <option value="todas">Todas las fechas</option>
+              <option value="hoy">Hoy</option>
+              <option value="ayer">Ayer</option>
+              <option value="anteayer">Anteayer</option>
+              <option value="semana_pasada">Hace una Semana</option>
+              <option value="hace_un_mes">Hace un mes</option>
+              <option value="personalizada">Fecha exacta...</option>
+            </select>
+          </div>
+
+          <div id="contenedor-fechas-exactas" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">Desde</label>
+              <input
+                id="filtro-fecha-desde"
+                type="date"
+                onchange="renderizarCreditos()"
+                class="w-full px-3 py-2 rounded-xl input-soft text-xs font-bold"
+              />
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">Hasta</label>
+              <input
+                id="filtro-fecha-hasta"
+                type="date"
+                onchange="renderizarCreditos()"
+                class="w-full px-3 py-2 rounded-xl input-soft text-xs font-bold"
+              />
+            </div>
+
+            <div class="sm:col-span-2 flex justify-end">
+              <button
+                type="button"
+                onclick="limpiarFiltrosFechas()"
+                class="px-3 py-1.5 rounded-lg bg-[#f4f7f5] hover:bg-[#e8f3ee] text-[#1b4332] border border-[#c7d6ce] font-bold text-[11px] transition"
+              >
+                Limpiar fechas
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTONES RÁPIDOS DE FILTRO POR DÍAS DE AVISO (6, 8, 14, 16) -->
+      <div class="flex flex-wrap items-center gap-2 text-xs pt-1">
+        <span class="text-slate-500 font-semibold">Filtro rápido avisos:</span>
+        <button onclick="setFiltroDiaAviso(null)" id="btn-dia-todos" class="px-3 py-1 rounded-lg bg-[#2d6a4f] text-white font-bold">Todos</button>
+        <button onclick="setFiltroDiaAviso(6)" id="btn-dia-6" class="px-3 py-1 rounded-lg bg-[#f4f7f5] hover:bg-[#e8f3ee] text-slate-700 border border-[#d8e2dc] font-bold">6 días (Aviso)</button>
+        <button onclick="setFiltroDiaAviso(8)" id="btn-dia-8" class="px-3 py-1 rounded-lg bg-[#f4f7f5] hover:bg-[#fefae0] text-slate-700 border border-[#d8e2dc] font-bold">8 días (Aumentó)</button>
+        <button onclick="setFiltroDiaAviso(14)" id="btn-dia-14" class="px-3 py-1 rounded-lg bg-[#f4f7f5] hover:bg-[#fefae0] text-slate-700 border border-[#d8e2dc] font-bold">14 días (Aviso)</button>
+        <button onclick="setFiltroDiaAviso(16)" id="btn-dia-16" class="px-3 py-1 rounded-lg bg-[#f4f7f5] hover:bg-[#fdf0f0] text-slate-700 border border-[#d8e2dc] font-bold">16 días (Aumentó)</button>
+      </div>
+
+      <!-- RECUADROS LIMPIOS POR FACTURA / CLIENTE (NO PESADOS PARA LA VISTA) -->
+      <div id="grid-creditos" class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2"></div>
+
+    </section>
+  </main>
+
+  
