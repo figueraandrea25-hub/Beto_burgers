@@ -588,4 +588,125 @@
         `Actualización automática diaria • Fecha tasa: ${state.tasas.ultima_actualizacion || 'Hoy'}`;
     }
 
+   /* ================= CÁLCULOS POR FACTURA, TRAMO Y GANANCIA ================= */
+    function calcularDias(fechaStr) {
+      if (!fechaStr) return 0;
+      const hoy = new Date();
+      hoy.setHours(0, 0, 0, 0);
+      const [y, m, d] = fechaStr.split('-').map(Number);
+      if (!y || !m || !d) return 0;
+      const f = new Date(y, m - 1, d);
+      f.setHours(0, 0, 0, 0);
+      return Math.max(0, Math.floor((hoy - f) / (1000 * 60 * 60 * 24)));
+    }
+
+    function normalizarItemsFactura(fac) {
+      if (Array.isArray(fac.items) && fac.items.length > 0) {
+        return fac.items.map(it => ({
+          nombre: it.nombre || it.producto || 'Producto',
+          pvp: Number(it.pvp ?? it.precio ?? 0),
+          cantidad: Number(it.cantidad ?? 1)
+        }));
+      }
+      return [{
+        nombre: fac.producto || 'Producto',
+        pvp: Number(fac.pvp ?? 0),
+        cantidad: Number(fac.cantidad ?? 1)
+      }];
+    }
+
+    function analizarFactura(fac) {
+      const dias = calcularDias(fac.fecha_factura);
+      const items = normalizarItemsFactura(fac);
+      const montoUsd = items.reduce((acc, it) => acc + (Number(it.pvp) * Number(it.cantidad)), 0);
+      const abonadoUsd = Math.min(montoUsd, Math.max(0, Number(fac.abonado_usd ?? fac.pagado_usd ?? 0)));
+      const saldoUsd = Math.max(0, Number((montoUsd - abonadoUsd).toFixed(2)));
+      const cantidadTotal = items.reduce((acc, it) => acc + Number(it.cantidad), 0);
+      const resumenProductos = items.map(it => `${it.cantidad}x ${it.nombre} ($${Number(it.pvp).toFixed(2)})`).join(', ');
+
+      const tasaBcv = Number(state.tasas.bcv_usd);
+      const tasaProm = obtenerTasaTramo2();
+      const tasaEuro = Number(state.tasas.bcv_euro);
+
+      let tramo = 1;
+      let tramoNombre = 'Tramo 1 • Verde (0–7d)';
+      let tasaUsar = tasaBcv;
+      let tasaEtiqueta = 'BCV $';
+      let badgeStyle = 'bg-[#e8f3ee] text-[#1b4332] border border-[#b7e4c7]';
+      let borderStyle = 'border-[#d8e2dc]';
+
+      if (dias >= 8 && dias <= 15) {
+        tramo = 2;
+        tramoNombre = 'Tramo 2 • Amarillo (8–15d)';
+        tasaUsar = tasaProm;
+        tasaEtiqueta = 'Promedio BCV $/€';
+        badgeStyle = 'bg-[#fefae0] text-[#7c6512] border border-[#f3e59a]';
+        borderStyle = 'border-[#f3e59a]';
+      } else if (dias > 15) {
+        tramo = 3;
+        tramoNombre = 'Tramo 3 • Rojo (+15d)';
+        tasaUsar = tasaEuro;
+        tasaEtiqueta = 'BCV Euro (€)';
+        badgeStyle = 'bg-[#fdf0f0] text-[#9b2226] border border-[#f5c2c7]';
+        borderStyle = 'border-[#f5c2c7]';
+      }
+
+      const montoBs = saldoUsd * tasaUsar;
+      const baseBcvBs = saldoUsd * tasaBcv;
+      // Ganancia por interés/diferencial respecto a BCV $ (aplica en Tramo 2 y Tramo 3 sobre el saldo pendiente)
+      const gananciaBs = Math.max(0, montoBs - baseBcvBs);
+      const gananciaUsd = tasaBcv > 0 ? gananciaBs / tasaBcv : 0;
+
+      // Mensaje automático según días 6, 8, 14, 16 (o general)
+      let tipoAviso = null;
+      let mensajeAuto = '';
+
+      if (dias === 6) {
+        tipoAviso = 'Día 6 • Aviso previo a aumento';
+        mensajeAuto = `Hola ${fac.cliente_nombre}, te saludamos de Beto Burgers. Tu factura (${resumenProductos}, saldo $${saldoUsd.toFixed(2)}) cumple 6 días. Recuerda que al llegar al día 8 pasará a tasa promedio (${tasaProm.toFixed(2)} Bs). Hoy puedes cancelar ${fmtBs(montoBs)}.`;
+      } else if (dias === 8) {
+        tipoAviso = 'Día 8 • Aviso de aumento (Tramo 2)';
+        mensajeAuto = `Hola ${fac.cliente_nombre}, te informamos de Beto Burgers que tu factura (${resumenProductos}, saldo $${saldoUsd.toFixed(2)}) llegó a 8 días y aumentó al Tramo 2 (tasa promedio ${tasaProm.toFixed(2)} Bs). Nuevo monto a pagar: ${fmtBs(montoBs)}.`;
+      } else if (dias === 14) {
+        tipoAviso = 'Día 14 • Aviso previo a Tramo 3';
+        mensajeAuto = `Hola ${fac.cliente_nombre}, recordatorio de Beto Burgers: tu factura (${resumenProductos}, saldo $${saldoUsd.toFixed(2)}) cumple 14 días. Al llegar al día 16 pasará a tasa BCV Euro (${tasaEuro.toFixed(2)} Bs). Hoy el total es ${fmtBs(montoBs)}.`;
+      } else if (dias === 16) {
+        tipoAviso = 'Día 16 • Aviso de aumento (Tramo 3)';
+        mensajeAuto = `Hola ${fac.cliente_nombre}, te informamos de Beto Burgers que tu factura (${resumenProductos}, saldo $${saldoUsd.toFixed(2)}) cumplió 16 días y aumentó al Tramo 3 (tasa BCV Euro ${tasaEuro.toFixed(2)} Bs). Total actualizado: ${fmtBs(montoBs)}.`;
+      } else {
+        mensajeAuto = `Hola ${fac.cliente_nombre}, estado de cuenta Beto Burgers: factura del ${fac.fecha_factura} (${dias} días) por ${resumenProductos} (saldo $${saldoUsd.toFixed(2)}). Tasa aplicada: ${tasaUsar.toFixed(2)} Bs. Total: ${fmtBs(montoBs)}.`;
+      }
+
+      return {
+        items,
+        cantidadTotal,
+        resumenProductos,
+        dias,
+        montoUsd,
+        abonadoUsd,
+        saldoUsd,
+        tasaUsar,
+        tasaEtiqueta,
+        montoBs,
+        gananciaBs,
+        gananciaUsd,
+        tramo,
+        tramoNombre,
+        badgeStyle,
+        borderStyle,
+        tipoAviso,
+        mensajeAuto
+      };
+    }
+
+    function fmtBs(n) {
+      return Number(n || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Bs';
+    }
+
+    function urlWhatsApp(telefono, texto) {
+      const digits = (telefono || '').replace(/\D/g, '');
+      const num = digits.startsWith('58') ? digits : `58${digits.replace(/^0/, '')}`;
+      return `https://wa.me/${num}?text=${encodeURIComponent(texto)}`;
+    }
+
     
