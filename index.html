@@ -73,4 +73,32 @@
     </div>
   </header>
 
-  
+  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- RESUMEN GENERAL LIGERO -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div class="card-soft rounded-2xl p-4">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Facturas Activas</p>
+        <p id="kpi-facturas" class="text-2xl font-extrabold text-[#1b4332] mt-1">0</p>
+      </div>
+      <div class="card-soft rounded-2xl p-4">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Crédito ($)</p>
+        <p id="kpi-total-usd" class="text-2xl font-extrabold text-[#2d6a4f] mt-1">$0.00</p>
+      </div>
+      <div class="card-soft rounded-2xl p-4">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Total a Cobrar Hoy (Bs)</p>
+        <p id="kpi-total-bs" class="text-2xl font-extrabold text-slate-800 mt-1">0,00 Bs</p>
+      </div>
+      <div class="card-soft rounded-2xl p-4 bg-[#f2f9f5]">
+        <p class="text-xs font-bold uppercase tracking-wider text-[#2d6a4f]">Ganancia por Interés</p>
+        <p id="kpi-ganancia-bs" class="text-2xl font-extrabold text-[#1b4332] mt-1">0,00 Bs</p>
+        <p id="kpi-ganancia-usd" class="text-[11px] font-semibold text-[#40916c]">Equiv: $0.00 USD</p>
+      </div>
+      <div class="card-soft rounded-2xl p-4 bg-[#edf7f1] border-[#b7e4c7]">
+        <p class="text-xs font-bold uppercase tracking-wider text-[#2d6a4f]">Pagos Recibidos Hoy</p>
+        <p id="kpi-pagos-hoy-bs" class="text-2xl font-extrabold text-[#1b4332] mt-1">0,00 Bs</p>
+        <p id="kpi-pagos-hoy-usd" class="text-[11px] font-semibold text-[#40916c]">Equiv: $0.00 USD</p>
+      </div>
+    </section>
+
+    
