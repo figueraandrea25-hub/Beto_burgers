@@ -528,4 +528,64 @@
       }
     }
 
+    /* ================= ACTUALIZACIÓN AUTOMÁTICA DIARIA DE TASAS ================= */
+    function obtenerTasaTramo2() {
+      return (Number(state.tasas.bcv_usd) + Number(state.tasas.bcv_euro)) / 2;
+    }
+
+    async function actualizarTasasAutomaticas(forzar = false) {
+      const hoyStr = formatearFechaLocal(new Date());
+      actualizarHeaderTasas();
+
+      if (!forzar && state.tasas.ultima_actualizacion === hoyStr) {
+        return;
+      }
+
+      try {
+        const [resUsd, resEur] = await Promise.all([
+          fetch('https://ve.dolarapi.com/v1/dolares/oficial'),
+          fetch('https://ve.dolarapi.com/v1/euros/oficial')
+        ]);
+
+        let actualizado = false;
+        if (resUsd.ok) {
+          const dataUsd = await resUsd.json();
+          if (dataUsd && Number(dataUsd.promedio) > 0) {
+            state.tasas.bcv_usd = Number(Number(dataUsd.promedio).toFixed(2));
+            actualizado = true;
+          }
+        }
+        if (resEur.ok) {
+          const dataEur = await resEur.json();
+          if (dataEur && Number(dataEur.promedio) > 0) {
+            state.tasas.bcv_euro = Number(Number(dataEur.promedio).toFixed(2));
+            actualizado = true;
+          }
+        }
+
+        if (actualizado) {
+          state.tasas.ultima_actualizacion = hoyStr;
+          await guardarEstado(true);
+          actualizarHeaderTasas();
+          renderizarCreditos();
+          if (forzar) toast('Tasas BCV Dólar y Euro actualizadas.');
+        }
+      } catch (err) {
+        document.getElementById('subtitulo-tasas').textContent =
+          `Tasas activas (modo offline) • Última fecha: ${state.tasas.ultima_actualizacion || 'Manual'}`;
+      }
+    }
+
+    function actualizarHeaderTasas() {
+      const bcv = Number(state.tasas.bcv_usd);
+      const eur = Number(state.tasas.bcv_euro);
+      const prom = obtenerTasaTramo2();
+
+      document.getElementById('lbl-tasa-bcv').textContent = bcv.toFixed(2);
+      document.getElementById('lbl-tasa-prom').textContent = prom.toFixed(2);
+      document.getElementById('lbl-tasa-euro').textContent = eur.toFixed(2);
+      document.getElementById('subtitulo-tasas').textContent =
+        `Actualización automática diaria • Fecha tasa: ${state.tasas.ultima_actualizacion || 'Hoy'}`;
+    }
+
     
