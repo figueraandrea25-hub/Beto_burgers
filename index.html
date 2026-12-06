@@ -354,4 +354,178 @@
     </div>
   </div>
 
-  
+  <!-- ==================== MODAL AJUSTE MANUAL DE TASAS ==================== -->
+  <div id="modal-tasas" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white border border-[#d8e2dc] rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex justify-between items-start">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase text-[#2d6a4f]">Configuración Cambiaria</span>
+          <h3 class="text-lg font-extrabold text-[#1b4332]">Tasas BCV Dólar y Euro</h3>
+          <p class="text-xs text-slate-500">Se actualizan solas cada día; aquí puedes ajustarlas manualmente si lo deseas.</p>
+        </div>
+        <button onclick="cerrarModalTasas()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none">&times;</button>
+      </div>
+
+      <form onsubmit="guardarTasasManuales(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Tramo 1 • Tasa BCV Dólar (Bs/$)</label>
+          <input id="inp-tasa-bcv" type="number" step="0.01" required class="w-full px-3 py-2 rounded-xl input-soft font-bold" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Tramo 3 • Tasa BCV Euro (Bs/€)</label>
+          <input id="inp-tasa-euro" type="number" step="0.01" required class="w-full px-3 py-2 rounded-xl input-soft font-bold" />
+        </div>
+        <div class="rounded-xl bg-[#f8faf9] border border-[#d8e2dc] p-3">
+          <p class="text-slate-500">Tramo 2 (Promedio automático): <strong id="prev-tasa-prom" class="text-[#1b4332]">0.00 Bs</strong></p>
+        </div>
+        <div class="flex justify-between gap-2 pt-2">
+          <button type="button" onclick="actualizarTasasAutomaticas(true)" class="px-3.5 py-2 rounded-xl bg-[#e8f3ee] text-[#1b4332] font-extrabold">
+            ↻ Consultar BCV Hoy
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-[#2d6a4f] text-white font-extrabold">
+            Guardar Tasas
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-[#1b4332] text-white px-4 py-3 rounded-xl shadow-lg text-xs font-bold"></div>
+
+  <script>
+    const DB_KEY = 'beto_burgers_owner_v2';
+    const SHEETS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxXXlCgiEzAsWM1UMy5Hx9vO4VE3XLqy2eMZEFIwvT0txL-qG1QGIkwqo19Js1us5Bk/exec';
+    const UBICACIONES = ['Ubicación 1', 'Ubicación 2', 'Ubicación 3', 'Ubicación 4'];
+
+    let filtroDiaAvisoActivo = null;
+
+    function formatearFechaLocal(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function fechaHaceDias(dias) {
+      const d = new Date();
+      d.setDate(d.getDate() - dias);
+      return formatearFechaLocal(d);
+    }
+
+    function datosIniciales() {
+      return {
+        tasas: {
+          bcv_usd: 52.40,
+          bcv_euro: 58.80,
+          ultima_actualizacion: ''
+        },
+        pagos_hoy: [],
+        // Cada factura es independiente (si un cliente tiene 2 facturas, aparecen separadas)
+        facturas: [
+          {
+            id: 'f1',
+            codigo: 'FAC-101',
+            producto: 'Hamburguesa Beto',
+            pvp: 5.00,
+            cantidad: 3,
+            cliente_nombre: 'Carlos Mendoza',
+            ci: 'V-24510890',
+            telefono: '0414-5551234',
+            ubicacion: 'Ubicación 1',
+            modalidad: 'Delivery',
+            fecha_factura: fechaHaceDias(6),
+            estado: 'pendiente'
+          },
+          {
+            id: 'f2',
+            codigo: 'FAC-102',
+            producto: 'Combo Perro',
+            pvp: 6.00,
+            cantidad: 2,
+            cliente_nombre: 'Carlos Mendoza',
+            ci: 'V-24510890',
+            telefono: '0414-5551234',
+            ubicacion: 'Ubicación 1',
+            modalidad: 'Retiro en tienda',
+            fecha_factura: fechaHaceDias(16),
+            estado: 'pendiente'
+          },
+          {
+            id: 'f3',
+            codigo: 'FAC-103',
+            producto: 'Pepito Mixto',
+            pvp: 4.50,
+            cantidad: 4,
+            cliente_nombre: 'Valeria Rodriguez',
+            ci: 'V-27890112',
+            telefono: '0412-8884321',
+            ubicacion: 'Ubicación 2',
+            modalidad: 'Delivery',
+            fecha_factura: fechaHaceDias(8),
+            estado: 'pendiente'
+          },
+          {
+            id: 'f4',
+            codigo: 'FAC-104',
+            producto: 'Hamburguesa Doble',
+            pvp: 7.00,
+            cantidad: 2,
+            cliente_nombre: 'Jose Gregorio Silva',
+            ci: 'V-18340221',
+            telefono: '0424-7779090',
+            ubicacion: 'Ubicación 3',
+            modalidad: 'Retiro en tienda',
+            fecha_factura: fechaHaceDias(14),
+            estado: 'pendiente'
+          },
+          {
+            id: 'f5',
+            codigo: 'FAC-105',
+            producto: 'Pepito Queso',
+            pvp: 3.50,
+            cantidad: 2,
+            cliente_nombre: 'Mariana Perez',
+            ci: 'V-26112904',
+            telefono: '0416-3332198',
+            ubicacion: 'Ubicación 4',
+            modalidad: 'Delivery',
+            fecha_factura: fechaHaceDias(3),
+            estado: 'pendiente'
+          }
+        ]
+      };
+    }
+
+    function cargarLocal() {
+      const raw = localStorage.getItem(DB_KEY);
+      if (!raw) {
+        const init = datosIniciales();
+        localStorage.setItem(DB_KEY, JSON.stringify(init));
+        return init;
+      }
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed.pagos_hoy)) parsed.pagos_hoy = [];
+      if (!Array.isArray(parsed.facturas)) parsed.facturas = [];
+      return parsed;
+    }
+
+    let state = cargarLocal();
+
+    async function guardarEstado(sincronizar = true) {
+      localStorage.setItem(DB_KEY, JSON.stringify(state));
+      if (!sincronizar || !SHEETS_SCRIPT_URL) return;
+      try {
+        await fetch(SHEETS_SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ db: state })
+        });
+        document.getElementById('badge-sync').textContent = 'Sheets + Local';
+      } catch (e) {
+        document.getElementById('badge-sync').textContent = 'Guardado Local';
+      }
+    }
+
+    
