@@ -1232,4 +1232,176 @@
       URL.revokeObjectURL(url);
       toast('Top 3 descargado en Excel con formato.');
     }
-      
+   /* ================= EXPORTAR REGISTRO COMPLETO A EXCEL ================= */
+    async function exportarExcel() {
+      const activas = state.facturas
+        .filter(f => f.estado !== 'pagada')
+        .map(f => ({
+          ...f,
+          calc: analizarFactura(f)
+        }))
+        .sort((a, b) => b.calc.montoBs - a.calc.montoBs);
+
+      if (activas.length === 0) {
+        toast('No hay créditos activos para exportar.');
+        return;
+      }
+
+      const tasaBcv = Number(state.tasas.bcv_usd);
+      const tasaProm = obtenerTasaTramo2();
+      const tasaEuro = Number(state.tasas.bcv_euro);
+      const fechaHoy = formatearFechaLocal(new Date());
+
+      const wb = new ExcelJS.Workbook();
+      wb.creator = 'Beto Burgers';
+
+      const anchos = [24, 14, 18, 28, 11, 11, 12, 14, 16, 14, 16, 18, 18];
+      const numCols = anchos.length;
+
+      const tramosInfo = [
+        { num: 1, titulo: 'TRAMO 1 — VERDE (0 A 7 DÍAS • TASA BCV $)', fillTramo: 'D8F3DC', colorTramo: '1B4332' },
+        { num: 2, titulo: 'TRAMO 2 — AMARILLO (8 A 15 DÍAS • TASA PROMEDIO)', fillTramo: 'FFF3CD', colorTramo: '7C6512' },
+        { num: 3, titulo: 'TRAMO 3 — ROJO (+15 DÍAS • TASA BCV EURO)', fillTramo: 'F8D7DA', colorTramo: '842029' }
+      ];
+
+      UBICACIONES.forEach(ubi => {
+        const ws = wb.addWorksheet(ubi);
+        ws.columns = anchos.map(w => ({ width: w }));
+
+        // Fila 1: Título de ubicación
+        ws.mergeCells(1, 1, 1, numCols);
+        const r1 = ws.getRow(1);
+        r1.height = 24;
+        r1.getCell(1).value = `BETO BURGERS — REPORTE DE CRÉDITOS (${ubi.toUpperCase()})`;
+        pintarFilaCompleta(ws, 1, numCols, 'FDE68A', '1B2E25', true, 'center');
+
+        // Fila 2: Tasas utilizadas en los cálculos en Bs
+        ws.mergeCells(2, 1, 2, numCols);
+        const r2 = ws.getRow(2);
+        r2.height = 20;
+        r2.getCell(1).value = `Tasas aplicadas -> Tramo 1 (BCV $): ${tasaBcv.toFixed(2)} Bs | Tramo 2 (Promedio): ${tasaProm.toFixed(2)} Bs | Tramo 3 (BCV €): ${tasaEuro.toFixed(2)} Bs | Fecha: ${fechaHoy}`;
+        pintarFilaCompleta(ws, 2, numCols, 'FEF9E7', '334155', true, 'center');
+
+        let filaActual = 4;
+        const facsUbi = activas.filter(item => item.ubicacion === ubi);
+
+        let totalUbiUsd = 0, totalUbiBs = 0, totalUbiGanUsd = 0, totalUbiGanBs = 0;
+
+        tramosInfo.forEach(t => {
+          const grupo = facsUbi.filter(x => x.calc.tramo === t.num);
+
+          ws.mergeCells(filaActual, 1, filaActual, numCols);
+          ws.getRow(filaActual).height = 21;
+          ws.getRow(filaActual).getCell(1).value = t.titulo;
+          pintarFilaCompleta(ws, filaActual, numCols, t.fillTramo, t.colorTramo, true, 'left');
+          filaActual++;
+
+          const headers = [
+            'Nombre Cliente', 'CI', 'Modalidad', 'Producto', 'PVP ($)', 'Cantidad',
+            'Días Deuda', 'Fecha Factura', 'Tasa Aplicada (Bs)', 'Saldo ($)',
+            'Monto (Bs)', 'Ganancia Interés ($)', 'Ganancia Interés (Bs)'
+          ];
+          const rHead = ws.getRow(filaActual);
+          rHead.height = 20;
+          headers.forEach((h, idx) => { rHead.getCell(idx + 1).value = h; });
+          pintarFilaCompleta(ws, filaActual, numCols, 'E9F5EE', '1B4332', true, 'center');
+          filaActual++;
+
+          if (grupo.length === 0) {
+            const rEmpty = ws.getRow(filaActual);
+            rEmpty.height = 19;
+            rEmpty.getCell(1).value = 'Sin facturas en este tramo';
+            pintarFilaCompleta(ws, filaActual, numCols, 'FFFFFF', '64748B', false, 'right');
+            filaActual++;
+          } else {
+            let subUsd = 0, subBs = 0, subGanUsd = 0, subGanBs = 0;
+
+            grupo.forEach(item => {
+              const c = item.calc;
+              subUsd += c.saldoUsd;
+              subBs += c.montoBs;
+              subGanUsd += c.gananciaUsd;
+              subGanBs += c.gananciaBs;
+
+              // Una fila por cada producto de la factura; los totales de la factura van en su primera fila
+              c.items.forEach((prod, idxProd) => {
+                const esPrimeraFila = idxProd === 0;
+                const valores = [
+                  esPrimeraFila ? item.cliente_nombre : `↳ ${item.codigo || 'Factura'}`,
+                  esPrimeraFila ? item.ci : '',
+                  esPrimeraFila ? (item.modalidad || 'Delivery') : '',
+                  prod.nombre,
+                  Number(prod.pvp.toFixed(2)),
+                  Number(prod.cantidad),
+                  esPrimeraFila ? c.dias : '',
+                  esPrimeraFila ? item.fecha_factura : '',
+                  esPrimeraFila ? Number(c.tasaUsar.toFixed(2)) : '',
+                  esPrimeraFila ? Number(c.saldoUsd.toFixed(2)) : '',
+                  esPrimeraFila ? Number(c.montoBs.toFixed(2)) : '',
+                  esPrimeraFila ? Number(c.gananciaUsd.toFixed(2)) : '',
+                  esPrimeraFila ? Number(c.gananciaBs.toFixed(2)) : ''
+                ];
+
+                const rData = ws.getRow(filaActual);
+                rData.height = 19;
+                valores.forEach((v, idx) => {
+                  const cell = rData.getCell(idx + 1);
+                  if (v !== '') {
+                    cell.value = v;
+                    if (typeof v === 'number' && !Number.isInteger(v)) {
+                      cell.numFmt = '0.00';
+                    }
+                  }
+                });
+                pintarFilaCompleta(ws, filaActual, numCols, esPrimeraFila ? 'FFFFFF' : 'FAFDFB', '1E293B', false, 'right');
+                rData.getCell(1).alignment = { vertical: 'middle', horizontal: 'left' };
+                rData.getCell(3).alignment = { vertical: 'middle', horizontal: 'left' };
+                rData.getCell(4).alignment = { vertical: 'middle', horizontal: 'left' };
+                filaActual++;
+              });
+            });
+
+            totalUbiUsd += subUsd;
+            totalUbiBs += subBs;
+            totalUbiGanUsd += subGanUsd;
+            totalUbiGanBs += subGanBs;
+
+            const rSub = ws.getRow(filaActual);
+            rSub.height = 20;
+            rSub.getCell(1).value = `Subtotal Tramo ${t.num}`;
+            rSub.getCell(10).value = Number(subUsd.toFixed(2));
+            rSub.getCell(11).value = Number(subBs.toFixed(2));
+            rSub.getCell(12).value = Number(subGanUsd.toFixed(2));
+            rSub.getCell(13).value = Number(subGanBs.toFixed(2));
+            [10, 11, 12, 13].forEach(colIdx => { rSub.getCell(colIdx).numFmt = '0.00'; });
+            pintarFilaCompleta(ws, filaActual, numCols, 'F1F5F9', '0F172A', true, 'right');
+            filaActual++;
+          }
+
+          filaActual++; // Espacio entre tramos
+        });
+
+        // Fila final: TOTAL UBICACIÓN
+        const rTot = ws.getRow(filaActual);
+        rTot.height = 22;
+        rTot.getCell(1).value = `TOTAL ${ubi.toUpperCase()}`;
+        rTot.getCell(10).value = Number(totalUbiUsd.toFixed(2));
+        rTot.getCell(11).value = Number(totalUbiBs.toFixed(2));
+        rTot.getCell(12).value = Number(totalUbiGanUsd.toFixed(2));
+        rTot.getCell(13).value = Number(totalUbiGanBs.toFixed(2));
+        [10, 11, 12, 13].forEach(colIdx => { rTot.getCell(colIdx).numFmt = '0.00'; });
+        pintarFilaCompleta(ws, filaActual, numCols, 'FDE68A', '1B2E25', true, 'right');
+      });
+
+      const buffer = await wb.xlsx.writeBuffer();
+      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `BetoBurgers_Creditos_Por_Ubicacion_${fechaHoy}.xlsx`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('Excel descargado con 4 pestañas, colores y desglose por tramos.');
+    }
+
+   
