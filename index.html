@@ -1404,4 +1404,104 @@
       toast('Excel descargado con 4 pestañas, colores y desglose por tramos.');
     }
 
-   
+  /* ================= NUEVA FACTURA Y ACCIONES ================= */
+    function abrirModalNuevaFactura() {
+      const fechaEl = document.getElementById('nf-fecha');
+      if (fechaEl) fechaEl.value = formatearFechaLocal(new Date());
+      document.getElementById('nf-pvp').value = '';
+      document.getElementById('nf-cantidad').value = 1;
+      const modEl = document.getElementById('nf-modalidad');
+      if (modEl) modEl.value = 'Delivery';
+      document.getElementById('nf-preview-usd').textContent = '$0.00 USD';
+      document.getElementById('modal-nueva-factura').classList.remove('hidden');
+    }
+
+    function cerrarModalNuevaFactura() {
+      document.getElementById('modal-nueva-factura').classList.add('hidden');
+    }
+
+    function actualizarPreviewNuevaFactura() {
+      const pvp = Number(document.getElementById('nf-pvp').value || 0);
+      const cant = Number(document.getElementById('nf-cantidad').value || 0);
+      document.getElementById('nf-preview-usd').textContent = `$${(pvp * cant).toFixed(2)} USD`;
+    }
+
+    async function guardarNuevaFactura(e) {
+      e.preventDefault();
+      const cedRaw = document.getElementById('nf-ci').value.trim().toUpperCase();
+      const ci = cedRaw.startsWith('V-') || cedRaw.startsWith('E-') ? cedRaw : `V-${cedRaw}`;
+      const producto = document.getElementById('nf-producto').value.trim();
+      const pvp = Number(document.getElementById('nf-pvp').value);
+      const cantidad = Number(document.getElementById('nf-cantidad').value);
+      const modalidad = document.getElementById('nf-modalidad')?.value || 'Delivery';
+
+      const nueva = {
+        id: 'fac-' + Date.now(),
+        codigo: 'FAC-' + Math.floor(200 + Math.random() * 899),
+        producto,
+        pvp,
+        cantidad,
+        abonado_usd: 0,
+        items: [{ nombre: producto, pvp, cantidad }],
+        cliente_nombre: document.getElementById('nf-cliente').value.trim(),
+        ci,
+        telefono: document.getElementById('nf-telefono').value.trim(),
+        ubicacion: document.getElementById('nf-ubicacion').value,
+        modalidad,
+        fecha_factura: document.getElementById('nf-fecha').value,
+        estado: 'pendiente'
+      };
+
+      state.facturas.unshift(nueva);
+      await guardarEstado(true);
+      cerrarModalNuevaFactura();
+      renderizarCreditos();
+      toast('Factura registrada por separado.');
+    }
+
+    /* ================= MODAL TASAS ================= */
+    function abrirModalTasas() {
+      document.getElementById('inp-tasa-bcv').value = state.tasas.bcv_usd;
+      document.getElementById('inp-tasa-euro').value = state.tasas.bcv_euro;
+      actualizarPreviewModalTasas();
+      document.getElementById('inp-tasa-bcv').oninput = actualizarPreviewModalTasas;
+      document.getElementById('inp-tasa-euro').oninput = actualizarPreviewModalTasas;
+      document.getElementById('modal-tasas').classList.remove('hidden');
+    }
+
+    function cerrarModalTasas() {
+      document.getElementById('modal-tasas').classList.add('hidden');
+    }
+
+    function actualizarPreviewModalTasas() {
+      const u = Number(document.getElementById('inp-tasa-bcv').value || 0);
+      const e = Number(document.getElementById('inp-tasa-euro').value || 0);
+      document.getElementById('prev-tasa-prom').textContent = `${((u + e) / 2).toFixed(2)} Bs`;
+    }
+
+    async function guardarTasasManuales(e) {
+      e.preventDefault();
+      state.tasas.bcv_usd = Number(document.getElementById('inp-tasa-bcv').value);
+      state.tasas.bcv_euro = Number(document.getElementById('inp-tasa-euro').value);
+      state.tasas.ultima_actualizacion = formatearFechaLocal(new Date());
+      await guardarEstado(true);
+      actualizarHeaderTasas();
+      renderizarCreditos();
+      cerrarModalTasas();
+      toast('Tasas actualizadas.');
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    // Inicialización
+    actualizarHeaderTasas();
+    renderizarCreditos();
+    actualizarTasasAutomaticas(false);
+  </script>
+</body>
+</html>
