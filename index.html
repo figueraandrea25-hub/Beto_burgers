@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Beto Burgers | Control de Créditos</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8D%94%3C/text%3E%3C/svg%3E">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Librería ExcelJS para exportar a Excel (.xlsx) con estilos, colores y 4 pestañas -->
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #f4f7f5;
+      color: #1b2e25;
+    }
+    .card-soft {
+      background-color: #ffffff;
+      border: 1px solid #d8e2dc;
+      box-shadow: 0 2px 10px rgba(45, 106, 79, 0.05);
+    }
+    .input-soft {
+      background-color: #f8faf9;
+      border: 1px solid #c7d6ce;
+      color: #1b2e25;
+    }
+    .input-soft:focus {
+      outline: none;
+      border-color: #2d6a4f;
+      background-color: #ffffff;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+<!-- ENCABEZADO LIMPIO -->
+  <header class="bg-white border-b border-[#d8e2dc] sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-[#2d6a4f] text-white font-extrabold flex items-center justify-center text-base shadow-sm">
+          🍔
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-extrabold text-lg text-[#1b4332] tracking-tight">Beto Burgers</h1>
+            <span id="badge-sync" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#e8f3ee] text-[#2d6a4f] border border-[#b7e4c7]">
+              Sincronizado
+            </span>
+          </div>
+          <p id="subtitulo-tasas" class="text-xs text-slate-500">Cargando tasas BCV del día...</p>
+        </div>
+      </div>
+
+    <!-- PANEL DE TASAS DIARIAS -->
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <div class="px-3 py-1.5 rounded-xl bg-[#edf7f1] border border-[#b7e4c7] text-[#1b4332]">
+          <span class="font-semibold">Tramo 1 (BCV $):</span>
+          <strong id="lbl-tasa-bcv" class="font-extrabold">52.40</strong> Bs
+        </div>
+        <div class="px-3 py-1.5 rounded-xl bg-[#fefae0] border border-[#f3e59a] text-[#7c6512]">
+          <span class="font-semibold">Tramo 2 (Prom):</span>
+          <strong id="lbl-tasa-prom" class="font-extrabold">55.55</strong> Bs
+        </div>
+        <div class="px-3 py-1.5 rounded-xl bg-[#fdf0f0] border border-[#f5c2c7] text-[#9b2226]">
+          <span class="font-semibold">Tramo 3 (BCV €):</span>
+          <strong id="lbl-tasa-euro" class="font-extrabold">58.70</strong> Bs
+        </div>
+        <button onclick="abrirModalTasas()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-[#edf7f1] text-[#2d6a4f] border border-[#b7e4c7] font-bold transition">
+          ⚙ Tasas
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- RESUMEN GENERAL LIGERO -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div class="card-soft rounded-2xl p-4">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Facturas Activas</p>
+        <p id="kpi-facturas" class="text-2xl font-extrabold text-[#1b4332] mt-1">0</p>
+      </div>
+      <div class="card-soft rounded-2xl p-4">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Crédito ($)</p>
+        <p id="kpi-total-usd" class="text-2xl font-extrabold text-[#2d6a4f] mt-1">$0.00</p>
+      </div>
+      <div class="card-soft rounded-2xl p-4">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Total a Cobrar Hoy (Bs)</p>
+        <p id="kpi-total-bs" class="text-2xl font-extrabold text-slate-800 mt-1">0,00 Bs</p>
+      </div>
+      <div class="card-soft rounded-2xl p-4 bg-[#f2f9f5]">
+        <p class="text-xs font-bold uppercase tracking-wider text-[#2d6a4f]">Ganancia por Interés</p>
+        <p id="kpi-ganancia-bs" class="text-2xl font-extrabold text-[#1b4332] mt-1">0,00 Bs</p>
+        <p id="kpi-ganancia-usd" class="text-[11px] font-semibold text-[#40916c]">Equiv: $0.00 USD</p>
+      </div>
+      <div class="card-soft rounded-2xl p-4 bg-[#edf7f1] border-[#b7e4c7]">
+        <p class="text-xs font-bold uppercase tracking-wider text-[#2d6a4f]">Pagos Recibidos Hoy</p>
+        <p id="kpi-pagos-hoy-bs" class="text-2xl font-extrabold text-[#1b4332] mt-1">0,00 Bs</p>
+        <p id="kpi-pagos-hoy-usd" class="text-[11px] font-semibold text-[#40916c]">Equiv: $0.00 USD</p>
+      </div>
+    </section>
+
+ <!-- ALERTA DE MENSAJES AUTOMÁTICOS DEL DÍA (DÍAS 6, 8, 14 Y 16) -->
+    <section id="panel-alertas-dias" class="hidden card-soft rounded-2xl p-5 border-l-4 border-l-[#2d6a4f] bg-[#f8fcfa] space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-extrabold text-[#1b4332]">🔔 Avisos Programados de Hoy (Días 6, 8, 14 y 16)</h2>
+          <p class="text-xs text-slate-500">Facturas que hoy cumplen exactamente 6 o 14 días (aviso previo) o 8 y 16 días (aumento de tasa).</p>
+        </div>
+        <span id="contador-avisos-hoy" class="px-3 py-1 rounded-full text-xs font-extrabold bg-[#d8f3dc] text-[#1b4332]">0 avisos</span>
+      </div>
+      <div id="lista-avisos-hoy" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- SECCIÓN PRINCIPAL: REGISTRO DE CLIENTES CON CRÉDITO -->
+    <section class="card-soft rounded-2xl p-5 sm:p-6 space-y-5">
+
+      <!-- CABECERA DE SECCIÓN + BOTÓN TOP 3 DEUDAS MÁS ANTIGUAS EN ESQUINA SUPERIOR DERECHA -->
+      <div class="flex flex-wrap items-start justify-between gap-4 border-b border-[#e6eee9] pb-4">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#40916c]">Cartera de Clientes</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-[#1b4332]">Registro de Créditos Activos</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Facturas individuales ordenadas automáticamente de mayor a menor deuda.</p>
+        </div>
+
+        <!-- ACCIONES SUPERIORES DERECHAS -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="abrirModalTopAntiguas()" class="px-3.5 py-2 rounded-xl bg-[#e8f3ee] hover:bg-[#d8f3dc] text-[#1b4332] border border-[#b7e4c7] font-extrabold text-xs transition">
+            📌 Guardar Top 3 Deudas Más Antiguas
+          </button>
+          <button onclick="exportarExcel()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-[#2d6a4f] border border-[#c7d6ce] font-extrabold text-xs transition">
+            📊 Descargar Excel
+          </button>
+          <button onclick="abrirModalNuevaFactura()" class="px-4 py-2 rounded-xl bg-[#2d6a4f] hover:bg-[#1b4332] text-white font-extrabold text-xs shadow-sm transition">
+            + Nuevo Crédito
+          </button>
+        </div>
+      </div>
+
+      <!-- BARRA DE BÚSQUEDA + FILTROS (UBICACIÓN, TRAMO, MODALIDAD Y FECHAS) -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+        <div class="md:col-span-4">
+          <label class="block text-[11px] font-bold text-slate-500 mb-1">Buscar cliente, teléfono, CI o producto</label>
+          <input
+            id="filtro-busqueda"
+            type="text"
+            oninput="renderizarCreditos()"
+            placeholder="🔍 Ej. Carlos, 0414-5551234, V-24510890..."
+            class="w-full px-3.5 py-2.5 rounded-xl input-soft text-xs font-semibold"
+          />
+        </div>
+
+        <div class="md:col-span-3">
+          <label class="block text-[11px] font-bold text-slate-500 mb-1">Filtrar por Ubicación</label>
+          <select id="filtro-ubicacion" onchange="renderizarCreditos()" class="w-full px-3.5 py-2.5 rounded-xl input-soft text-xs font-bold">
+            <option value="todas">Todas las ubicaciones (4)</option>
+            <option value="Ubicación 1">Ubicación 1</option>
+            <option value="Ubicación 2">Ubicación 2</option>
+            <option value="Ubicación 3">Ubicación 3</option>
+            <option value="Ubicación 4">Ubicación 4</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-3">
+          <label class="block text-[11px] font-bold text-slate-500 mb-1">Filtrar por Tramo</label>
+          <select id="filtro-tramo" onchange="renderizarCreditos()" class="w-full px-3.5 py-2.5 rounded-xl input-soft text-xs font-bold">
+            <option value="todos">Todas las tasas</option>
+            <option value="1">BCV 1 • Verde (0–7d)</option>
+            <option value="2">Promedio 2 • Amarillo (8–15d)</option>
+            <option value="3">Euro 3 • Rojo (+15d)</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-2">
+          <label class="block text-[11px] font-bold text-slate-500 mb-1">Modalidad</label>
+          <select id="filtro-modalidad" onchange="renderizarCreditos()" class="w-full px-3.5 py-2.5 rounded-xl input-soft text-xs font-bold">
+            <option value="todas">Todas</option>
+            <option value="Delivery">Delivery</option>
+            <option value="Retiro en tienda">Retiro en tienda</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-4 space-y-2">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 mb-1">Filtrar por fecha</label>
+            <select id="filtro-atajo-fecha" onchange="manejarCambioAtajoFecha()" class="w-full px-3.5 py-2.5 rounded-xl input-soft text-xs font-bold">
+              <option value="todas">Todas las fechas</option>
+              <option value="hoy">Hoy</option>
+              <option value="ayer">Ayer</option>
+              <option value="anteayer">Anteayer</option>
+              <option value="semana_pasada">Hace una Semana</option>
+              <option value="hace_un_mes">Hace un mes</option>
+              <option value="personalizada">Fecha exacta...</option>
+            </select>
+          </div>
+
+          <div id="contenedor-fechas-exactas" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">Desde</label>
+              <input
+                id="filtro-fecha-desde"
+                type="date"
+                onchange="renderizarCreditos()"
+                class="w-full px-3 py-2 rounded-xl input-soft text-xs font-bold"
+              />
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">Hasta</label>
+              <input
+                id="filtro-fecha-hasta"
+                type="date"
+                onchange="renderizarCreditos()"
+                class="w-full px-3 py-2 rounded-xl input-soft text-xs font-bold"
+              />
+            </div>
+
+            <div class="sm:col-span-2 flex justify-end">
+              <button
+                type="button"
+                onclick="limpiarFiltrosFechas()"
+                class="px-3 py-1.5 rounded-lg bg-[#f4f7f5] hover:bg-[#e8f3ee] text-[#1b4332] border border-[#c7d6ce] font-bold text-[11px] transition"
+              >
+                Limpiar fechas
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTONES RÁPIDOS DE FILTRO POR DÍAS DE AVISO (6, 8, 14, 16) -->
+      <div class="flex flex-wrap items-center gap-2 text-xs pt-1">
+        <span class="text-slate-500 font-semibold">Filtro rápido avisos:</span>
+        <button onclick="setFiltroDiaAviso(null)" id="btn-dia-todos" class="px-3 py-1 rounded-lg bg-[#2d6a4f] text-white font-bold">Todos</button>
+        <button onclick="setFiltroDiaAviso(6)" id="btn-dia-6" class="px-3 py-1 rounded-lg bg-[#f4f7f5] hover:bg-[#e8f3ee] text-slate-700 border border-[#d8e2dc] font-bold">6 días (Aviso)</button>
+        <button onclick="setFiltroDiaAviso(8)" id="btn-dia-8" class="px-3 py-1 rounded-lg bg-[#f4f7f5] hover:bg-[#fefae0] text-slate-700 border border-[#d8e2dc] font-bold">8 días (Aumentó)</button>
+        <button onclick="setFiltroDiaAviso(14)" id="btn-dia-14" class="px-3 py-1 rounded-lg bg-[#f4f7f5] hover:bg-[#fefae0] text-slate-700 border border-[#d8e2dc] font-bold">14 días (Aviso)</button>
+        <button onclick="setFiltroDiaAviso(16)" id="btn-dia-16" class="px-3 py-1 rounded-lg bg-[#f4f7f5] hover:bg-[#fdf0f0] text-slate-700 border border-[#d8e2dc] font-bold">16 días (Aumentó)</button>
+      </div>
+
+      <!-- RECUADROS LIMPIOS POR FACTURA / CLIENTE (NO PESADOS PARA LA VISTA) -->
+      <div id="grid-creditos" class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2"></div>
+
+    </section>
+  </main>
+
+  <!-- ==================== MODAL TOP 3 DEUDAS MÁS ANTIGUAS ==================== -->
+  <div id="modal-top-antiguas" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white border border-[#d8e2dc] rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+      <div class="flex justify-between items-start">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase text-[#2d6a4f]">Control de Antigüedad</span>
+          <h3 class="text-lg font-extrabold text-[#1b4332]">Top 3 Deudas Más Antiguas</h3>
+        </div>
+        <button onclick="cerrarModalTopAntiguas()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none">&times;</button>
+      </div>
+
+      <div id="contenido-top-3" class="space-y-2.5 text-xs"></div>
+
+      <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-100">
+        <button onclick="descargarTop3Excel()" class="px-4 py-2 rounded-xl bg-[#2d6a4f] hover:bg-[#1b4332] text-white font-extrabold text-xs">
+          Guardar / Descargar Top 3 (.xlsx)
+        </button>
+        <button onclick="cerrarModalTopAntiguas()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL NUEVA FACTURA DE CRÉDITO ==================== -->
+  <div id="modal-nueva-factura" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white border border-[#d8e2dc] rounded-2xl max-w-xl w-full p-6 shadow-xl max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex justify-between items-start">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase text-[#2d6a4f]">Beto Burgers • Registro</span>
+          <h3 class="text-lg font-extrabold text-[#1b4332]">Registrar Nueva Factura a Crédito</h3>
+          <p class="text-xs text-slate-500">Cada factura se registra por separado aunque el cliente ya tenga otra activa.</p>
+        </div>
+        <button onclick="cerrarModalNuevaFactura()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none">&times;</button>
+      </div>
+
+      <form onsubmit="guardarNuevaFactura(event)" class="space-y-3 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Nombre del Cliente *</label>
+            <input id="nf-cliente" type="text" required placeholder="Ej. Carlos Mendoza" class="w-full px-3 py-2 rounded-xl input-soft font-semibold" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Cédula (CI) *</label>
+            <input id="nf-ci" type="text" required placeholder="Ej. V-24510890" class="w-full px-3 py-2 rounded-xl input-soft font-semibold" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Teléfono WhatsApp *</label>
+            <input id="nf-telefono" type="text" required placeholder="Ej. 0414-5551234" class="w-full px-3 py-2 rounded-xl input-soft font-semibold" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Modalidad *</label>
+            <select id="nf-modalidad" required class="w-full px-3 py-2 rounded-xl input-soft font-bold">
+              <option value="Delivery">Delivery</option>
+              <option value="Retiro en tienda">Retiro en tienda</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Ubicación *</label>
+            <select id="nf-ubicacion" required class="w-full px-3 py-2 rounded-xl input-soft font-bold">
+              <option value="Ubicación 1">Ubicación 1</option>
+              <option value="Ubicación 2">Ubicación 2</option>
+              <option value="Ubicación 3">Ubicación 3</option>
+              <option value="Ubicación 4">Ubicación 4</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Fecha de Factura *</label>
+            <input id="nf-fecha" type="date" required class="w-full px-3 py-2 rounded-xl input-soft font-semibold" />
+          </div>
+        </div>
+
+        <!-- PRODUCTO, PVP Y CANTIDAD -->
+        <div class="rounded-xl bg-[#f8faf9] border border-[#d8e2dc] p-3.5 space-y-3">
+          <p class="font-extrabold text-[#1b4332]">Detalle del Producto</p>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+            <div class="sm:col-span-6">
+              <label class="block font-bold text-slate-600 mb-1">Nombre Producto *</label>
+              <input id="nf-producto" type="text" required placeholder="Ej. Hamburguesa Beto" class="w-full px-3 py-2 rounded-xl input-soft font-semibold" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block font-bold text-slate-600 mb-1">PVP ($) *</label>
+              <input id="nf-pvp" type="number" step="0.01" min="0.01" oninput="actualizarPreviewNuevaFactura()" required placeholder="5.00" class="w-full px-3 py-2 rounded-xl input-soft font-bold" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block font-bold text-slate-600 mb-1">Cantidad *</label>
+              <input id="nf-cantidad" type="number" min="1" value="1" oninput="actualizarPreviewNuevaFactura()" required class="w-full px-3 py-2 rounded-xl input-soft font-bold text-center" />
+            </div>
+          </div>
+
+          <div class="flex justify-between items-center pt-2 border-t border-[#e6eee9]">
+            <span class="font-bold text-slate-500">Total Crédito ($):</span>
+            <span id="nf-preview-usd" class="text-base font-extrabold text-[#2d6a4f]">$0.00 USD</span>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-[#2d6a4f] hover:bg-[#1b4332] text-white font-extrabold text-xs transition">
+          Guardar Factura de Crédito
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL AJUSTE MANUAL DE TASAS ==================== -->
+  <div id="modal-tasas" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white border border-[#d8e2dc] rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex justify-between items-start">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase text-[#2d6a4f]">Configuración Cambiaria</span>
+          <h3 class="text-lg font-extrabold text-[#1b4332]">Tasas BCV Dólar y Euro</h3>
+          <p class="text-xs text-slate-500">Se actualizan solas cada día; aquí puedes ajustarlas manualmente si lo deseas.</p>
+        </div>
+        <button onclick="cerrarModalTasas()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none">&times;</button>
+      </div>
+
+      <form onsubmit="guardarTasasManuales(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Tramo 1 • Tasa BCV Dólar (Bs/$)</label>
+          <input id="inp-tasa-bcv" type="number" step="0.01" required class="w-full px-3 py-2 rounded-xl input-soft font-bold" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Tramo 3 • Tasa BCV Euro (Bs/€)</label>
+          <input id="inp-tasa-euro" type="number" step="0.01" required class="w-full px-3 py-2 rounded-xl input-soft font-bold" />
+        </div>
+        <div class="rounded-xl bg-[#f8faf9] border border-[#d8e2dc] p-3">
+          <p class="text-slate-500">Tramo 2 (Promedio automático): <strong id="prev-tasa-prom" class="text-[#1b4332]">0.00 Bs</strong></p>
+        </div>
+        <div class="flex justify-between gap-2 pt-2">
+          <button type="button" onclick="actualizarTasasAutomaticas(true)" class="px-3.5 py-2 rounded-xl bg-[#e8f3ee] text-[#1b4332] font-extrabold">
+            ↻ Consultar BCV Hoy
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-[#2d6a4f] text-white font-extrabold">
+            Guardar Tasas
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-[#1b4332] text-white px-4 py-3 rounded-xl shadow-lg text-xs font-bold"></div>
+
+  <script>
+    const DB_KEY = 'beto_burgers_owner_v2';
+    const SHEETS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxXXlCgiEzAsWM1UMy5Hx9vO4VE3XLqy2eMZEFIwvT0txL-qG1QGIkwqo19Js1us5Bk/exec';
+    const UBICACIONES = ['Ubicación 1', 'Ubicación 2', 'Ubicación 3', 'Ubicación 4'];
+
+    let filtroDiaAvisoActivo = null;
+
+    function formatearFechaLocal(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function fechaHaceDias(dias) {
+      const d = new Date();
+      d.setDate(d.getDate() - dias);
+      return formatearFechaLocal(d);
+    }
+
+    function datosIniciales() {
+      return {
+        tasas: {
+          bcv_usd: 52.40,
+          bcv_euro: 58.80,
+          ultima_actualizacion: ''
+        },
+        pagos_hoy: [],
+        // Cada factura es independiente (si un cliente tiene 2 facturas, aparecen separadas)
+        facturas: [
+          {
+            id: 'f1',
+            codigo: 'FAC-101',
+            producto: 'Hamburguesa Beto',
+            pvp: 5.00,
+            cantidad: 3,
+            cliente_nombre: 'Carlos Mendoza',
+            ci: 'V-24510890',
+            telefono: '0414-5551234',
+            ubicacion: 'Ubicación 1',
+            modalidad: 'Delivery',
+            fecha_factura: fechaHaceDias(6),
+            estado: 'pendiente'
+          },
+          {
+            id: 'f2',
+            codigo: 'FAC-102',
+            producto: 'Combo Perro',
+            pvp: 6.00,
+            cantidad: 2,
+            cliente_nombre: 'Carlos Mendoza',
+            ci: 'V-24510890',
+            telefono: '0414-5551234',
+            ubicacion: 'Ubicación 1',
+            modalidad: 'Retiro en tienda',
+            fecha_factura: fechaHaceDias(16),
+            estado: 'pendiente'
+          },
+          {
+            id: 'f3',
+            codigo: 'FAC-103',
+            producto: 'Pepito Mixto',
+            pvp: 4.50,
+            cantidad: 4,
+            cliente_nombre: 'Valeria Rodriguez',
+            ci: 'V-27890112',
+            telefono: '0412-8884321',
+            ubicacion: 'Ubicación 2',
+            modalidad: 'Delivery',
+            fecha_factura: fechaHaceDias(8),
+            estado: 'pendiente'
+          },
+          {
+            id: 'f4',
+            codigo: 'FAC-104',
+            producto: 'Hamburguesa Doble',
+            pvp: 7.00,
+            cantidad: 2,
+            cliente_nombre: 'Jose Gregorio Silva',
+            ci: 'V-18340221',
+            telefono: '0424-7779090',
+            ubicacion: 'Ubicación 3',
+            modalidad: 'Retiro en tienda',
+            fecha_factura: fechaHaceDias(14),
+            estado: 'pendiente'
+          },
+          {
+            id: 'f5',
+            codigo: 'FAC-105',
+            producto: 'Pepito Queso',
+            pvp: 3.50,
+            cantidad: 2,
+            cliente_nombre: 'Mariana Perez',
+            ci: 'V-26112904',
+            telefono: '0416-3332198',
+            ubicacion: 'Ubicación 4',
+            modalidad: 'Delivery',
+            fecha_factura: fechaHaceDias(3),
+            estado: 'pendiente'
+          }
+        ]
+      };
+    }
+
+    function cargarLocal() {
+      const raw = localStorage.getItem(DB_KEY);
+      if (!raw) {
+        const init = datosIniciales();
+        localStorage.setItem(DB_KEY, JSON.stringify(init));
+        return init;
+      }
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed.pagos_hoy)) parsed.pagos_hoy = [];
+      if (!Array.isArray(parsed.facturas)) parsed.facturas = [];
+      return parsed;
+    }
+
+    let state = cargarLocal();
+
+    async function guardarEstado(sincronizar = true) {
+      localStorage.setItem(DB_KEY, JSON.stringify(state));
+      if (!sincronizar || !SHEETS_SCRIPT_URL) return;
+      try {
+        await fetch(SHEETS_SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ db: state })
+        });
+        document.getElementById('badge-sync').textContent = 'Sheets + Local';
+      } catch (e) {
+        document.getElementById('badge-sync').textContent = 'Guardado Local';
+      }
+    }
+
+    /* ================= ACTUALIZACIÓN AUTOMÁTICA DIARIA DE TASAS ================= */
+    function obtenerTasaTramo2() {
+      return (Number(state.tasas.bcv_usd) + Number(state.tasas.bcv_euro)) / 2;
+    }
+
+    async function actualizarTasasAutomaticas(forzar = false) {
+      const hoyStr = formatearFechaLocal(new Date());
+      actualizarHeaderTasas();
+
+      if (!forzar && state.tasas.ultima_actualizacion === hoyStr) {
+        return;
+      }
+
+      try {
+        const [resUsd, resEur] = await Promise.all([
+          fetch('https://ve.dolarapi.com/v1/dolares/oficial'),
+          fetch('https://ve.dolarapi.com/v1/euros/oficial')
+        ]);
+
+        let actualizado = false;
+        if (resUsd.ok) {
+          const dataUsd = await resUsd.json();
+          if (dataUsd && Number(dataUsd.promedio) > 0) {
+            state.tasas.bcv_usd = Number(Number(dataUsd.promedio).toFixed(2));
+            actualizado = true;
+          }
+        }
+        if (resEur.ok) {
+          const dataEur = await resEur.json();
+          if (dataEur && Number(dataEur.promedio) > 0) {
+            state.tasas.bcv_euro = Number(Number(dataEur.promedio).toFixed(2));
+            actualizado = true;
+          }
+        }
+
+        if (actualizado) {
+          state.tasas.ultima_actualizacion = hoyStr;
+          await guardarEstado(true);
+          actualizarHeaderTasas();
+          renderizarCreditos();
+          if (forzar) toast('Tasas BCV Dólar y Euro actualizadas.');
+        }
+      } catch (err) {
+        document.getElementById('subtitulo-tasas').textContent =
+          `Tasas activas (modo offline) • Última fecha: ${state.tasas.ultima_actualizacion || 'Manual'}`;
+      }
+    }
+
+    function actualizarHeaderTasas() {
+      const bcv = Number(state.tasas.bcv_usd);
+      const eur = Number(state.tasas.bcv_euro);
+      const prom = obtenerTasaTramo2();
+
+      document.getElementById('lbl-tasa-bcv').textContent = bcv.toFixed(2);
+      document.getElementById('lbl-tasa-prom').textContent = prom.toFixed(2);
+      document.getElementById('lbl-tasa-euro').textContent = eur.toFixed(2);
+      document.getElementById('subtitulo-tasas').textContent =
+        `Actualización automática diaria • Fecha tasa: ${state.tasas.ultima_actualizacion || 'Hoy'}`;
+    }
+
+   /* ================= CÁLCULOS POR FACTURA, TRAMO Y GANANCIA ================= */
+    function calcularDias(fechaStr) {
+      if (!fechaStr) return 0;
+      const hoy = new Date();
+      hoy.setHours(0, 0, 0, 0);
+      const [y, m, d] = fechaStr.split('-').map(Number);
+      if (!y || !m || !d) return 0;
+      const f = new Date(y, m - 1, d);
+      f.setHours(0, 0, 0, 0);
+      return Math.max(0, Math.floor((hoy - f) / (1000 * 60 * 60 * 24)));
+    }
+
+    function normalizarItemsFactura(fac) {
+      if (Array.isArray(fac.items) && fac.items.length > 0) {
+        return fac.items.map(it => ({
+          nombre: it.nombre || it.producto || 'Producto',
+          pvp: Number(it.pvp ?? it.precio ?? 0),
+          cantidad: Number(it.cantidad ?? 1)
+        }));
+      }
+      return [{
+        nombre: fac.producto || 'Producto',
+        pvp: Number(fac.pvp ?? 0),
+        cantidad: Number(fac.cantidad ?? 1)
+      }];
+    }
+
+    function analizarFactura(fac) {
+      const dias = calcularDias(fac.fecha_factura);
+      const items = normalizarItemsFactura(fac);
+      const montoUsd = items.reduce((acc, it) => acc + (Number(it.pvp) * Number(it.cantidad)), 0);
+      const abonadoUsd = Math.min(montoUsd, Math.max(0, Number(fac.abonado_usd ?? fac.pagado_usd ?? 0)));
+      const saldoUsd = Math.max(0, Number((montoUsd - abonadoUsd).toFixed(2)));
+      const cantidadTotal = items.reduce((acc, it) => acc + Number(it.cantidad), 0);
+      const resumenProductos = items.map(it => `${it.cantidad}x ${it.nombre} ($${Number(it.pvp).toFixed(2)})`).join(', ');
+
+      const tasaBcv = Number(state.tasas.bcv_usd);
+      const tasaProm = obtenerTasaTramo2();
+      const tasaEuro = Number(state.tasas.bcv_euro);
+
+      let tramo = 1;
+      let tramoNombre = 'Tramo 1 • Verde (0–7d)';
+      let tasaUsar = tasaBcv;
+      let tasaEtiqueta = 'BCV $';
+      let badgeStyle = 'bg-[#e8f3ee] text-[#1b4332] border border-[#b7e4c7]';
+      let borderStyle = 'border-[#d8e2dc]';
+
+      if (dias >= 8 && dias <= 15) {
+        tramo = 2;
+        tramoNombre = 'Tramo 2 • Amarillo (8–15d)';
+        tasaUsar = tasaProm;
+        tasaEtiqueta = 'Promedio BCV $/€';
+        badgeStyle = 'bg-[#fefae0] text-[#7c6512] border border-[#f3e59a]';
+        borderStyle = 'border-[#f3e59a]';
+      } else if (dias > 15) {
+        tramo = 3;
+        tramoNombre = 'Tramo 3 • Rojo (+15d)';
+        tasaUsar = tasaEuro;
+        tasaEtiqueta = 'BCV Euro (€)';
+        badgeStyle = 'bg-[#fdf0f0] text-[#9b2226] border border-[#f5c2c7]';
+        borderStyle = 'border-[#f5c2c7]';
+      }
+
+      const montoBs = saldoUsd * tasaUsar;
+      const baseBcvBs = saldoUsd * tasaBcv;
+      // Ganancia por interés/diferencial respecto a BCV $ (aplica en Tramo 2 y Tramo 3 sobre el saldo pendiente)
+      const gananciaBs = Math.max(0, montoBs - baseBcvBs);
+      const gananciaUsd = tasaBcv > 0 ? gananciaBs / tasaBcv : 0;
+
+      // Mensaje automático según días 6, 8, 14, 16 (o general)
+      let tipoAviso = null;
+      let mensajeAuto = '';
+
+      if (dias === 6) {
+        tipoAviso = 'Día 6 • Aviso previo a aumento';
+        mensajeAuto = `Hola ${fac.cliente_nombre}, te saludamos de Beto Burgers. Tu factura (${resumenProductos}, saldo $${saldoUsd.toFixed(2)}) cumple 6 días. Recuerda que al llegar al día 8 pasará a tasa promedio (${tasaProm.toFixed(2)} Bs). Hoy puedes cancelar ${fmtBs(montoBs)}.`;
+      } else if (dias === 8) {
+        tipoAviso = 'Día 8 • Aviso de aumento (Tramo 2)';
+        mensajeAuto = `Hola ${fac.cliente_nombre}, te informamos de Beto Burgers que tu factura (${resumenProductos}, saldo $${saldoUsd.toFixed(2)}) llegó a 8 días y aumentó al Tramo 2 (tasa promedio ${tasaProm.toFixed(2)} Bs). Nuevo monto a pagar: ${fmtBs(montoBs)}.`;
+      } else if (dias === 14) {
+        tipoAviso = 'Día 14 • Aviso previo a Tramo 3';
+        mensajeAuto = `Hola ${fac.cliente_nombre}, recordatorio de Beto Burgers: tu factura (${resumenProductos}, saldo $${saldoUsd.toFixed(2)}) cumple 14 días. Al llegar al día 16 pasará a tasa BCV Euro (${tasaEuro.toFixed(2)} Bs). Hoy el total es ${fmtBs(montoBs)}.`;
+      } else if (dias === 16) {
+        tipoAviso = 'Día 16 • Aviso de aumento (Tramo 3)';
+        mensajeAuto = `Hola ${fac.cliente_nombre}, te informamos de Beto Burgers que tu factura (${resumenProductos}, saldo $${saldoUsd.toFixed(2)}) cumplió 16 días y aumentó al Tramo 3 (tasa BCV Euro ${tasaEuro.toFixed(2)} Bs). Total actualizado: ${fmtBs(montoBs)}.`;
+      } else {
+        mensajeAuto = `Hola ${fac.cliente_nombre}, estado de cuenta Beto Burgers: factura del ${fac.fecha_factura} (${dias} días) por ${resumenProductos} (saldo $${saldoUsd.toFixed(2)}). Tasa aplicada: ${tasaUsar.toFixed(2)} Bs. Total: ${fmtBs(montoBs)}.`;
+      }
+
+      return {
+        items,
+        cantidadTotal,
+        resumenProductos,
+        dias,
+        montoUsd,
+        abonadoUsd,
+        saldoUsd,
+        tasaUsar,
+        tasaEtiqueta,
+        montoBs,
+        gananciaBs,
+        gananciaUsd,
+        tramo,
+        tramoNombre,
+        badgeStyle,
+        borderStyle,
+        tipoAviso,
+        mensajeAuto
+      };
+    }
+
+    function fmtBs(n) {
+      return Number(n || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Bs';
+    }
+
+    function urlWhatsApp(telefono, texto) {
+      const digits = (telefono || '').replace(/\D/g, '');
+      const num = digits.startsWith('58') ? digits : `58${digits.replace(/^0/, '')}`;
+      return `https://wa.me/${num}?text=${encodeURIComponent(texto)}`;
+    }
+
+    /* ================= RENDERIZADO Y FILTROS ================= */
+    function setFiltroDiaAviso(dia) {
+      filtroDiaAvisoActivo = dia;
+      [null, 6, 8, 14, 16].forEach(d => {
+        const id = d === null ? 'btn-dia-todos' : `btn-dia-${d}`;
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        if (d === dia) {
+          btn.className = 'px-3 py-1 rounded-lg bg-[#2d6a4f] text-white font-bold';
+        } else {
+          btn.className = 'px-3 py-1 rounded-lg bg-[#f4f7f5] hover:bg-[#e8f3ee] text-slate-700 border border-[#d8e2dc] font-bold';
+        }
+      });
+      renderizarCreditos();
+    }
+
+    function manejarCambioAtajoFecha() {
+      const select = document.getElementById('filtro-atajo-fecha');
+      const contenedor = document.getElementById('contenedor-fechas-exactas');
+      if (!select || !contenedor) return;
+
+      if (select.value === 'personalizada') {
+        contenedor.classList.remove('hidden');
+        const desdeInput = document.getElementById('filtro-fecha-desde');
+        const hastaInput = document.getElementById('filtro-fecha-hasta');
+        if (desdeInput && !desdeInput.value) {
+          const hoy = formatearFechaLocal(new Date());
+          desdeInput.value = hoy;
+          if (hastaInput && !hastaInput.value) hastaInput.value = hoy;
+        }
+      } else {
+        contenedor.classList.add('hidden');
+      }
+
+      renderizarCreditos();
+    }
+
+    function limpiarFiltrosFechas() {
+      const select = document.getElementById('filtro-atajo-fecha');
+      const desdeInput = document.getElementById('filtro-fecha-desde');
+      const hastaInput = document.getElementById('filtro-fecha-hasta');
+      const contenedor = document.getElementById('contenedor-fechas-exactas');
+
+      if (select) select.value = 'todas';
+      if (desdeInput) desdeInput.value = '';
+      if (hastaInput) hastaInput.value = '';
+      if (contenedor) contenedor.classList.add('hidden');
+
+      renderizarCreditos();
+    }
+
+    function obtenerRangoFechaActivo() {
+      const select = document.getElementById('filtro-atajo-fecha');
+      const atajo = select ? select.value : 'todas';
+      const hoyDate = new Date();
+      const hoyStr = formatearFechaLocal(hoyDate);
+
+      if (atajo === 'todas' || !atajo) return null;
+      if (atajo === 'hoy') return { desde: hoyStr, hasta: hoyStr };
+      if (atajo === 'ayer') {
+        const d = fechaHaceDias(1);
+        return { desde: d, hasta: d };
+      }
+      if (atajo === 'anteayer') {
+        const d = fechaHaceDias(2);
+        return { desde: d, hasta: d };
+      }
+      if (atajo === 'semana_pasada') {
+        return { desde: fechaHaceDias(7), hasta: hoyStr };
+      }
+      if (atajo === 'hace_un_mes') {
+        const d = new Date();
+        d.setMonth(d.getMonth() - 1);
+        return { desde: formatearFechaLocal(d), hasta: hoyStr };
+      }
+      if (atajo === 'personalizada') {
+        const desde = (document.getElementById('filtro-fecha-desde')?.value || '').trim();
+        const hasta = (document.getElementById('filtro-fecha-hasta')?.value || '').trim();
+        if (!desde && !hasta) return null;
+        return {
+          desde: desde || '0000-01-01',
+          hasta: hasta || '9999-12-31'
+        };
+      }
+      return null;
+    }
+
+    function claveCliente(fac) {
+      const ci = (fac.ci || '').trim().toUpperCase();
+      const nombre = (fac.cliente_nombre || '').trim().toLowerCase();
+      return ci || nombre;
+    }
+
+    function construirResumenPorCliente(facturasAnalizadas) {
+      const mapa = new Map();
+      facturasAnalizadas.forEach(item => {
+        const key = claveCliente(item);
+        if (!key) return;
+        const actual = mapa.get(key) || {
+          cantidadFacturas: 0,
+          totalSaldoUsd: 0,
+          totalSaldoBs: 0
+        };
+        actual.cantidadFacturas += 1;
+        actual.totalSaldoUsd = Number((actual.totalSaldoUsd + item.calc.saldoUsd).toFixed(2));
+        actual.totalSaldoBs = Number((actual.totalSaldoBs + item.calc.montoBs).toFixed(2));
+        mapa.set(key, actual);
+      });
+      return mapa;
+    }
+
+    function calcularPagosRecibidosHoy() {
+      const hoyStr = formatearFechaLocal(new Date());
+      const tasaBcv = Number(state.tasas.bcv_usd) || 1;
+      const pagosHoy = (state.pagos_hoy || []).filter(p => p.fecha === hoyStr);
+
+      let totalBs = 0;
+      let totalUsd = 0;
+
+      pagosHoy.forEach(p => {
+        const montoBs = Number(p.monto_bs) || 0;
+        const montoUsd = Number(p.monto_usd) || (montoBs / tasaBcv);
+        totalBs += montoBs;
+        totalUsd += montoUsd;
+      });
+
+      return {
+        totalBs: Number(totalBs.toFixed(2)),
+        totalUsd: Number(totalUsd.toFixed(2))
+      };
+    }
+
+    function obtenerFacturasProcesadas() {
+      const q = (document.getElementById('filtro-busqueda')?.value || '').trim().toLowerCase();
+      const ubi = document.getElementById('filtro-ubicacion')?.value || 'todas';
+      const tramoFiltro = document.getElementById('filtro-tramo')?.value || 'todos';
+      const modalidadFiltro = document.getElementById('filtro-modalidad')?.value || 'todas';
+      const rangoFecha = obtenerRangoFechaActivo();
+
+      return state.facturas
+        .filter(f => f.estado !== 'pagada')
+        .map(f => ({ ...f, calc: analizarFactura(f) }))
+        .filter(item => {
+          const modalidadItem = item.modalidad || 'Delivery';
+          if (ubi !== 'todas' && item.ubicacion !== ubi) return false;
+          if (tramoFiltro !== 'todos' && String(item.calc.tramo) !== tramoFiltro) return false;
+          if (modalidadFiltro !== 'todas' && modalidadItem !== modalidadFiltro) return false;
+          if (filtroDiaAvisoActivo !== null && item.calc.dias !== filtroDiaAvisoActivo) return false;
+
+          if (rangoFecha) {
+            const fechaFac = (item.fecha_factura || '').slice(0, 10);
+            if (!fechaFac || fechaFac < rangoFecha.desde || fechaFac > rangoFecha.hasta) return false;
+          }
+
+          if (q) {
+            const texto = `${item.cliente_nombre} ${item.ci} ${item.telefono || ''} ${item.calc.resumenProductos} ${item.ubicacion} ${modalidadItem} ${item.codigo || ''}`.toLowerCase();
+            if (!texto.includes(q)) return false;
+          }
+          return true;
+        })
+        // Siempre ordenadas de MAYOR deuda a MENOR deuda
+        .sort((a, b) => b.calc.montoBs - a.calc.montoBs);
+    }
+
+    async function marcarFacturaPagada(idFactura) {
+      const fac = state.facturas.find(f => f.id === idFactura);
+      if (!fac) return;
+
+      const calc = analizarFactura(fac);
+      const saldoPendienteUsd = calc.saldoUsd;
+      const saldoPendienteBs = calc.montoBs;
+
+      const tipoPago = prompt(
+        `Factura ${fac.codigo || fac.id} • ${fac.cliente_nombre}\n` +
+        `Saldo pendiente: $${saldoPendienteUsd.toFixed(2)} USD (${fmtBs(saldoPendienteBs)})\n\n` +
+        `Escribe "T" para PAGO TOTAL o "P" para PAGO PARCIAL:`,
+        'T'
+      );
+      if (!tipoPago) return;
+
+      const opcion = tipoPago.trim().toUpperCase();
+      let abonoUsd = saldoPendienteUsd;
+      let abonoBs = saldoPendienteBs;
+
+      if (opcion === 'P') {
+        const entradaUsd = prompt(
+          `Ingresa el monto abonado en USD ($)\n(Máximo pendiente: $${saldoPendienteUsd.toFixed(2)})`,
+          saldoPendienteUsd.toFixed(2)
+        );
+        if (entradaUsd === null) return;
+        const montoIngresado = Number(String(entradaUsd).replace(',', '.'));
+        if (!Number.isFinite(montoIngresado) || montoIngresado <= 0) {
+          toast('Monto de abono inválido.');
+          return;
+        }
+        if (montoIngresado > saldoPendienteUsd + 0.009) {
+          toast('El abono no puede superar el saldo pendiente.');
+          return;
+        }
+        abonoUsd = Number(Math.min(saldoPendienteUsd, montoIngresado).toFixed(2));
+        abonoBs = Number((abonoUsd * calc.tasaUsar).toFixed(2));
+      } else if (opcion !== 'T') {
+        toast('Selecciona "T" para total o "P" para parcial.');
+        return;
+      }
+
+      const nuevoAbonoAcumulado = Number(((Number(fac.abonado_usd ?? fac.pagado_usd ?? 0)) + abonoUsd).toFixed(2));
+      fac.abonado_usd = nuevoAbonoAcumulado;
+
+      const restanteUsd = Math.max(0, Number((calc.montoUsd - nuevoAbonoAcumulado).toFixed(2)));
+      if (restanteUsd <= 0.009) {
+        fac.abonado_usd = calc.montoUsd;
+        fac.estado = 'pagada';
+      } else {
+        fac.estado = 'abono_parcial';
+      }
+
+      state.pagos_hoy.push({
+        id: `pay_${Date.now()}`,
+        factura_id: fac.id,
+        cliente_nombre: fac.cliente_nombre,
+        fecha: formatearFechaLocal(new Date()),
+        monto_usd: abonoUsd,
+        monto_bs: abonoBs,
+        tipo: restanteUsd <= 0.009 ? 'total' : 'parcial'
+      });
+
+      await guardarEstado(true);
+      renderizarCreditos();
+      toast(
+        restanteUsd <= 0.009
+          ? `Factura de ${fac.cliente_nombre} marcada como pagada.`
+          : `Abono de $${abonoUsd.toFixed(2)} registrado. Restan $${restanteUsd.toFixed(2)}.`
+      );
+    }
+
+    function renderizarCreditos() {
+      const todasActivas = state.facturas
+        .filter(f => f.estado !== 'pagada')
+        .map(f => ({ ...f, calc: analizarFactura(f) }));
+
+      const resumenClientes = construirResumenPorCliente(todasActivas);
+
+      // KPIs globales (basados en saldo pendiente real)
+      let totalUsd = 0, totalBs = 0, totalGananciaBs = 0, totalGananciaUsd = 0;
+      todasActivas.forEach(x => {
+        totalUsd += x.calc.saldoUsd;
+        totalBs += x.calc.montoBs;
+        totalGananciaBs += x.calc.gananciaBs;
+        totalGananciaUsd += x.calc.gananciaUsd;
+      });
+
+      const pagosHoy = calcularPagosRecibidosHoy();
+
+      document.getElementById('kpi-facturas').textContent = todasActivas.length;
+      document.getElementById('kpi-total-usd').textContent = `$${totalUsd.toFixed(2)}`;
+      document.getElementById('kpi-total-bs').textContent = fmtBs(totalBs);
+      document.getElementById('kpi-ganancia-bs').textContent = fmtBs(totalGananciaBs);
+      document.getElementById('kpi-ganancia-usd').textContent = `Equiv: $${totalGananciaUsd.toFixed(2)} USD`;
+
+      const kpiPagosHoyBs = document.getElementById('kpi-pagos-hoy-bs');
+      const kpiPagosHoyUsd = document.getElementById('kpi-pagos-hoy-usd');
+      if (kpiPagosHoyBs) kpiPagosHoyBs.textContent = fmtBs(pagosHoy.totalBs);
+      if (kpiPagosHoyUsd) kpiPagosHoyUsd.textContent = `Equiv: $${pagosHoy.totalUsd.toFixed(2)} USD`;
+
+      // Avisos automáticos del día (6, 8, 14 y 16)
+      const avisosHoy = todasActivas.filter(x => [6, 8, 14, 16].includes(x.calc.dias));
+      const panelAvisos = document.getElementById('panel-alertas-dias');
+      const listaAvisos = document.getElementById('lista-avisos-hoy');
+      if (avisosHoy.length > 0) {
+        panelAvisos.classList.remove('hidden');
+        document.getElementById('contador-avisos-hoy').textContent = `${avisosHoy.length} aviso(s)`;
+        listaAvisos.innerHTML = avisosHoy.map(item => `
+          <div class="rounded-xl bg-white border border-[#d8e2dc] p-3 flex items-center justify-between gap-3">
+            <div class="text-xs">
+              <span class="inline-block px-2 py-0.5 rounded-md bg-[#e8f3ee] text-[#1b4332] font-extrabold text-[10px] mb-1">
+                ${item.calc.tipoAviso}
+              </span>
+              <p class="font-extrabold text-slate-800">${item.cliente_nombre} (${item.ci})</p>
+              <p class="text-slate-500">${item.calc.resumenProductos} • ${fmtBs(item.calc.montoBs)}</p>
+            </div>
+            <a href="${urlWhatsApp(item.telefono, item.calc.mensajeAuto)}" target="_blank" rel="noopener"
+               class="shrink-0 px-3 py-2 rounded-xl bg-[#2d6a4f] hover:bg-[#1b4332] text-white font-extrabold text-[11px]">
+              Enviar WhatsApp
+            </a>
+          </div>
+        `).join('');
+      } else {
+        panelAvisos.classList.add('hidden');
+      }
+
+      // Renderizar tarjetas limpias
+      const filtradas = obtenerFacturasProcesadas();
+      const grid = document.getElementById('grid-creditos');
+
+      if (filtradas.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full rounded-2xl bg-[#f8faf9] border border-[#d8e2dc] p-8 text-center text-xs text-slate-500">
+            No hay facturas que coincidan con los filtros seleccionados.
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtradas.map(item => {
+        const c = item.calc;
+        const primerItem = c.items[0];
+        const pvpDisplay = c.items.length === 1 ? `$${Number(primerItem.pvp).toFixed(2)}` : 'Varios';
+        const modalidad = item.modalidad || 'Delivery';
+        const iconoModalidad = modalidad === 'Retiro en tienda' ? '🏪' : '🛵';
+        const infoCliente = resumenClientes.get(claveCliente(item));
+        const tieneMultiples = infoCliente && infoCliente.cantidadFacturas > 1;
+
+        return `
+          <article class="rounded-2xl bg-white border-2 ${c.borderStyle} p-4 sm:p-5 flex flex-col justify-between gap-3.5 transition hover:shadow-md">
+            <!-- FILA SUPERIOR: CLIENTE, CI Y TRAMO -->
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="font-extrabold text-base text-[#1b4332]">${item.cliente_nombre}</h3>
+                  <span class="text-xs font-bold text-slate-400">• ${item.ci}</span>
+                  ${item.abonadoUsd > 0 ? `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-extrabold">Abono parcial</span>` : ''}
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">
+                  📍 <strong>${item.ubicacion}</strong> • ${iconoModalidad} <strong>${modalidad}</strong>
+                </p>
+                ${tieneMultiples ? `
+                  <p class="text-[11px] font-bold text-[#2d6a4f] mt-1">
+                    Cliente con ${infoCliente.cantidadFacturas} facturas activas • Suma total: $${infoCliente.totalSaldoUsd.toFixed(2)} (${fmtBs(infoCliente.totalSaldoBs)})
+                  </p>
+                ` : ''}
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold ${c.badgeStyle}">
+                ${c.dias} días • ${c.tramoNombre}
+              </span>
+            </div>
+
+            <!-- DETALLE DEL PRODUCTO Y FECHA -->
+            <div class="rounded-xl bg-[#f8faf9] border border-[#e6eee9] px-3.5 py-2.5 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+              <div>
+                <span class="text-[10px] uppercase font-bold text-slate-400 block">Producto</span>
+                <strong class="text-slate-800">${c.resumenProductos}</strong>
+              </div>
+              <div>
+                <span class="text-[10px] uppercase font-bold text-slate-400 block">PVP × Cant</span>
+                <strong class="text-slate-800">${pvpDisplay} × ${c.cantidadTotal}</strong>
+              </div>
+              <div>
+                <span class="text-[10px] uppercase font-bold text-slate-400 block">Fecha Factura</span>
+                <strong class="text-slate-800">${item.fecha_factura}</strong>
+              </div>
+              <div>
+                <span class="text-[10px] uppercase font-bold text-slate-400 block">Tasa (${c.tasaEtiqueta})</span>
+                <strong class="text-[#2d6a4f]">${c.tasaUsar.toFixed(2)} Bs</strong>
+              </div>
+            </div>
+
+            <!-- MONTOS Y GANANCIA POR INTERÉS -->
+            <div class="grid grid-cols-3 gap-2 text-xs pt-1">
+              <div class="rounded-xl bg-[#f4f7f5] p-2.5">
+                <span class="text-[10px] font-bold text-slate-400 block">${c.abonadoUsd > 0 ? 'Saldo Pendiente ($)' : 'Total Crédito ($)'}</span>
+                <strong class="text-sm font-extrabold text-[#1b4332]">$${c.saldoUsd.toFixed(2)}</strong>
+                ${c.abonadoUsd > 0 ? `<span class="text-[10px] text-slate-500 block">Abonado: $${c.abonadoUsd.toFixed(2)}</span>` : ''}
+              </div>
+              <div class="rounded-xl bg-[#f4f7f5] p-2.5">
+                <span class="text-[10px] font-bold text-slate-400 block">Monto en Bs</span>
+                <strong class="text-sm font-extrabold text-slate-800">${fmtBs(c.montoBs)}</strong>
+              </div>
+              <div class="rounded-xl bg-[#edf7f1] border border-[#cde7d8] p-2.5">
+                <span class="text-[10px] font-bold text-[#2d6a4f] block">Ganancia Interés</span>
+                <strong class="text-sm font-extrabold text-[#1b4332]">${fmtBs(c.gananciaBs)}</strong>
+                <span class="text-[10px] text-[#40916c] block">($${c.gananciaUsd.toFixed(2)})</span>
+              </div>
+            </div>
+
+            <!-- ACCIONES: MENSAJE AUTOMÁTICO + REGISTRAR PAGO / ABONO -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+              <a href="${urlWhatsApp(item.telefono, c.mensajeAuto)}" target="_blank" rel="noopener"
+                 class="px-3.5 py-2 rounded-xl bg-[#e8f3ee] hover:bg-[#d8f3dc] text-[#1b4332] font-extrabold text-xs transition">
+                💬 Enviar Msj Automático ${c.tipoAviso ? `(${c.dias}d)` : ''}
+              </a>
+              <button onclick="marcarFacturaPagada('${item.id}')"
+                 class="px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-50 text-slate-600 hover:text-[#1b4332] border border-[#d8e2dc] font-bold text-xs transition">
+                ✓ Registrar Pago / Abono
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+/* ================= TOP 3 DEUDAS MÁS ANTIGUAS ================= */
+    function obtenerTop3Antiguas() {
+      return state.facturas
+        .filter(f => f.estado !== 'pagada')
+        .map(f => ({ ...f, calc: analizarFactura(f) }))
+        .sort((a, b) => b.calc.dias - a.calc.dias)
+        .slice(0, 3);
+    }
+
+    function abrirModalTopAntiguas() {
+      const top3 = obtenerTop3Antiguas();
+      const box = document.getElementById('contenido-top-3');
+      if (top3.length === 0) {
+        box.innerHTML = `<p class="text-slate-500">No hay deudas pendientes registradas.</p>`;
+      } else {
+        box.innerHTML = top3.map((item, idx) => `
+          <div class="rounded-xl bg-[#f8faf9] border border-[#d8e2dc] p-3.5 flex items-center justify-between gap-3">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase text-[#2d6a4f]">#${idx + 1} Más Antigua • ${item.calc.dias} días</span>
+              <p class="font-extrabold text-sm text-[#1b4332]">${item.cliente_nombre} (${item.ci})</p>
+              <p class="text-slate-500">Fecha factura: <strong>${item.fecha_factura}</strong> • ${item.ubicacion} • ${item.modalidad || 'Delivery'}</p>
+            </div>
+            <div class="text-right">
+              <p class="font-extrabold text-sm text-slate-800">${fmtBs(item.calc.montoBs)}</p>
+              <p class="text-[11px] font-bold text-[#2d6a4f]">$${item.calc.saldoUsd.toFixed(2)} USD</p>
+            </div>
+          </div>
+        `).join('');
+      }
+      document.getElementById('modal-top-antiguas').classList.remove('hidden');
+    }
+
+    function cerrarModalTopAntiguas() {
+      document.getElementById('modal-top-antiguas').classList.add('hidden');
+    }
+
+    /* ================= ESTILOS EXCELJS Y EXPORTACIÓN ================= */
+    function aplicarBordeFino(cell, colorHex = 'B7C9BE') {
+      cell.border = {
+        top: { style: 'thin', color: { argb: 'FF' + colorHex } },
+        bottom: { style: 'thin', color: { argb: 'FF' + colorHex } },
+        left: { style: 'thin', color: { argb: 'FF' + colorHex } },
+        right: { style: 'thin', color: { argb: 'FF' + colorHex } }
+      };
+    }
+
+    function pintarFilaCompleta(ws, rowNumber, totalCols, fillHex, fontColorHex = '1B2E25', bold = true, align = 'left') {
+      const row = ws.getRow(rowNumber);
+      for (let c = 1; c <= totalCols; c++) {
+        const cell = row.getCell(c);
+        cell.fill = {
+          type: 'pattern',
+          pattern: 'solid',
+          fgColor: { argb: 'FF' + fillHex }
+        };
+        cell.font = {
+          name: 'Calibri',
+          size: 11,
+          bold,
+          color: { argb: 'FF' + fontColorHex }
+        };
+        cell.alignment = {
+          vertical: 'middle',
+          horizontal: c === 1 ? 'left' : align,
+          wrapText: true
+        };
+        aplicarBordeFino(cell, 'B7C9BE');
+      }
+    }
+
+    async function descargarTop3Excel() {
+      const tasaBcv = Number(state.tasas.bcv_usd);
+      const tasaProm = obtenerTasaTramo2();
+      const tasaEuro = Number(state.tasas.bcv_euro);
+      const fechaHoy = formatearFechaLocal(new Date());
+
+      const wb = new ExcelJS.Workbook();
+      wb.creator = 'Beto Burgers';
+      const ws = wb.addWorksheet('Top 3 Antiguas');
+      const anchos = [10, 22, 14, 16, 14, 12, 24, 12, 12, 15, 18, 18];
+      ws.columns = anchos.map(w => ({ width: w }));
+
+      ws.mergeCells(1, 1, 1, anchos.length);
+      ws.getRow(1).height = 24;
+      ws.getRow(1).getCell(1).value = 'BETO BURGERS — TOP 3 DEUDAS MÁS ANTIGUAS';
+      pintarFilaCompleta(ws, 1, anchos.length, 'FDE68A', '1B2E25', true, 'center');
+
+      ws.mergeCells(2, 1, 2, anchos.length);
+      ws.getRow(2).height = 20;
+      ws.getRow(2).getCell(1).value = `Tasas aplicadas -> BCV $: ${tasaBcv.toFixed(2)} Bs | Promedio: ${tasaProm.toFixed(2)} Bs | BCV €: ${tasaEuro.toFixed(2)} Bs | Fecha: ${fechaHoy}`;
+      pintarFilaCompleta(ws, 2, anchos.length, 'FEF9E7', '334155', true, 'center');
+
+      const headers = [
+        'Puesto', 'Cliente', 'CI', 'Ubicación', 'Fecha Factura', 'Días Deuda',
+        'Tramo', 'Tasa (Bs)', 'Saldo ($)', 'Saldo (Bs)', 'Ganancia Interés ($)', 'Ganancia Interés (Bs)'
+      ];
+      const rHead = ws.getRow(4);
+      rHead.height = 20;
+      headers.forEach((h, i) => { rHead.getCell(i + 1).value = h; });
+      pintarFilaCompleta(ws, 4, anchos.length, 'E9F5EE', '1B4332', true, 'center');
+
+      let fila = 5;
+      obtenerTop3Antiguas().forEach((item, idx) => {
+        const c = item.calc;
+        const row = ws.getRow(fila);
+        row.height = 19;
+        const vals = [
+          `#${idx + 1}`, item.cliente_nombre, item.ci, item.ubicacion,
+          item.fecha_factura, c.dias, c.tramoNombre, Number(c.tasaUsar.toFixed(2)),
+          Number(c.saldoUsd.toFixed(2)), Number(c.montoBs.toFixed(2)),
+          Number(c.gananciaUsd.toFixed(2)), Number(c.gananciaBs.toFixed(2))
+        ];
+        vals.forEach((v, i) => {
+          const cell = row.getCell(i + 1);
+          cell.value = v;
+          if (typeof v === 'number' && !Number.isInteger(v)) cell.numFmt = '0.00';
+        });
+        pintarFilaCompleta(ws, fila, anchos.length, 'FFFFFF', '1E293B', false, 'right');
+        row.getCell(2).alignment = { vertical: 'middle', horizontal: 'left' };
+        fila++;
+      });
+
+      const buffer = await wb.xlsx.writeBuffer();
+      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `BetoBurgers_Top3_Antiguas_${fechaHoy}.xlsx`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('Top 3 descargado en Excel con formato.');
+    }
+   /* ================= EXPORTAR REGISTRO COMPLETO A EXCEL ================= */
+    async function exportarExcel() {
+      const activas = state.facturas
+        .filter(f => f.estado !== 'pagada')
+        .map(f => ({
+          ...f,
+          calc: analizarFactura(f)
+        }))
+        .sort((a, b) => b.calc.montoBs - a.calc.montoBs);
+
+      if (activas.length === 0) {
+        toast('No hay créditos activos para exportar.');
+        return;
+      }
+
+      const tasaBcv = Number(state.tasas.bcv_usd);
+      const tasaProm = obtenerTasaTramo2();
+      const tasaEuro = Number(state.tasas.bcv_euro);
+      const fechaHoy = formatearFechaLocal(new Date());
+
+      const wb = new ExcelJS.Workbook();
+      wb.creator = 'Beto Burgers';
+
+      const anchos = [24, 14, 18, 28, 11, 11, 12, 14, 16, 14, 16, 18, 18];
+      const numCols = anchos.length;
+
+      const tramosInfo = [
+        { num: 1, titulo: 'TRAMO 1 — VERDE (0 A 7 DÍAS • TASA BCV $)', fillTramo: 'D8F3DC', colorTramo: '1B4332' },
+        { num: 2, titulo: 'TRAMO 2 — AMARILLO (8 A 15 DÍAS • TASA PROMEDIO)', fillTramo: 'FFF3CD', colorTramo: '7C6512' },
+        { num: 3, titulo: 'TRAMO 3 — ROJO (+15 DÍAS • TASA BCV EURO)', fillTramo: 'F8D7DA', colorTramo: '842029' }
+      ];
+
+      UBICACIONES.forEach(ubi => {
+        const ws = wb.addWorksheet(ubi);
+        ws.columns = anchos.map(w => ({ width: w }));
+
+        // Fila 1: Título de ubicación
+        ws.mergeCells(1, 1, 1, numCols);
+        const r1 = ws.getRow(1);
+        r1.height = 24;
+        r1.getCell(1).value = `BETO BURGERS — REPORTE DE CRÉDITOS (${ubi.toUpperCase()})`;
+        pintarFilaCompleta(ws, 1, numCols, 'FDE68A', '1B2E25', true, 'center');
+
+        // Fila 2: Tasas utilizadas en los cálculos en Bs
+        ws.mergeCells(2, 1, 2, numCols);
+        const r2 = ws.getRow(2);
+        r2.height = 20;
+        r2.getCell(1).value = `Tasas aplicadas -> Tramo 1 (BCV $): ${tasaBcv.toFixed(2)} Bs | Tramo 2 (Promedio): ${tasaProm.toFixed(2)} Bs | Tramo 3 (BCV €): ${tasaEuro.toFixed(2)} Bs | Fecha: ${fechaHoy}`;
+        pintarFilaCompleta(ws, 2, numCols, 'FEF9E7', '334155', true, 'center');
+
+        let filaActual = 4;
+        const facsUbi = activas.filter(item => item.ubicacion === ubi);
+
+        let totalUbiUsd = 0, totalUbiBs = 0, totalUbiGanUsd = 0, totalUbiGanBs = 0;
+
+        tramosInfo.forEach(t => {
+          const grupo = facsUbi.filter(x => x.calc.tramo === t.num);
+
+          ws.mergeCells(filaActual, 1, filaActual, numCols);
+          ws.getRow(filaActual).height = 21;
+          ws.getRow(filaActual).getCell(1).value = t.titulo;
+          pintarFilaCompleta(ws, filaActual, numCols, t.fillTramo, t.colorTramo, true, 'left');
+          filaActual++;
+
+          const headers = [
+            'Nombre Cliente', 'CI', 'Modalidad', 'Producto', 'PVP ($)', 'Cantidad',
+            'Días Deuda', 'Fecha Factura', 'Tasa Aplicada (Bs)', 'Saldo ($)',
+            'Monto (Bs)', 'Ganancia Interés ($)', 'Ganancia Interés (Bs)'
+          ];
+          const rHead = ws.getRow(filaActual);
+          rHead.height = 20;
+          headers.forEach((h, idx) => { rHead.getCell(idx + 1).value = h; });
+          pintarFilaCompleta(ws, filaActual, numCols, 'E9F5EE', '1B4332', true, 'center');
+          filaActual++;
+
+          if (grupo.length === 0) {
+            const rEmpty = ws.getRow(filaActual);
+            rEmpty.height = 19;
+            rEmpty.getCell(1).value = 'Sin facturas en este tramo';
+            pintarFilaCompleta(ws, filaActual, numCols, 'FFFFFF', '64748B', false, 'right');
+            filaActual++;
+          } else {
+            let subUsd = 0, subBs = 0, subGanUsd = 0, subGanBs = 0;
+
+            grupo.forEach(item => {
+              const c = item.calc;
+              subUsd += c.saldoUsd;
+              subBs += c.montoBs;
+              subGanUsd += c.gananciaUsd;
+              subGanBs += c.gananciaBs;
+
+              // Una fila por cada producto de la factura; los totales de la factura van en su primera fila
+              c.items.forEach((prod, idxProd) => {
+                const esPrimeraFila = idxProd === 0;
+                const valores = [
+                  esPrimeraFila ? item.cliente_nombre : `↳ ${item.codigo || 'Factura'}`,
+                  esPrimeraFila ? item.ci : '',
+                  esPrimeraFila ? (item.modalidad || 'Delivery') : '',
+                  prod.nombre,
+                  Number(prod.pvp.toFixed(2)),
+                  Number(prod.cantidad),
+                  esPrimeraFila ? c.dias : '',
+                  esPrimeraFila ? item.fecha_factura : '',
+                  esPrimeraFila ? Number(c.tasaUsar.toFixed(2)) : '',
+                  esPrimeraFila ? Number(c.saldoUsd.toFixed(2)) : '',
+                  esPrimeraFila ? Number(c.montoBs.toFixed(2)) : '',
+                  esPrimeraFila ? Number(c.gananciaUsd.toFixed(2)) : '',
+                  esPrimeraFila ? Number(c.gananciaBs.toFixed(2)) : ''
+                ];
+
+                const rData = ws.getRow(filaActual);
+                rData.height = 19;
+                valores.forEach((v, idx) => {
+                  const cell = rData.getCell(idx + 1);
+                  if (v !== '') {
+                    cell.value = v;
+                    if (typeof v === 'number' && !Number.isInteger(v)) {
+                      cell.numFmt = '0.00';
+                    }
+                  }
+                });
+                pintarFilaCompleta(ws, filaActual, numCols, esPrimeraFila ? 'FFFFFF' : 'FAFDFB', '1E293B', false, 'right');
+                rData.getCell(1).alignment = { vertical: 'middle', horizontal: 'left' };
+                rData.getCell(3).alignment = { vertical: 'middle', horizontal: 'left' };
+                rData.getCell(4).alignment = { vertical: 'middle', horizontal: 'left' };
+                filaActual++;
+              });
+            });
+
+            totalUbiUsd += subUsd;
+            totalUbiBs += subBs;
+            totalUbiGanUsd += subGanUsd;
+            totalUbiGanBs += subGanBs;
+
+            const rSub = ws.getRow(filaActual);
+            rSub.height = 20;
+            rSub.getCell(1).value = `Subtotal Tramo ${t.num}`;
+            rSub.getCell(10).value = Number(subUsd.toFixed(2));
+            rSub.getCell(11).value = Number(subBs.toFixed(2));
+            rSub.getCell(12).value = Number(subGanUsd.toFixed(2));
+            rSub.getCell(13).value = Number(subGanBs.toFixed(2));
+            [10, 11, 12, 13].forEach(colIdx => { rSub.getCell(colIdx).numFmt = '0.00'; });
+            pintarFilaCompleta(ws, filaActual, numCols, 'F1F5F9', '0F172A', true, 'right');
+            filaActual++;
+          }
+
+          filaActual++; // Espacio entre tramos
+        });
+
+        // Fila final: TOTAL UBICACIÓN
+        const rTot = ws.getRow(filaActual);
+        rTot.height = 22;
+        rTot.getCell(1).value = `TOTAL ${ubi.toUpperCase()}`;
+        rTot.getCell(10).value = Number(totalUbiUsd.toFixed(2));
+        rTot.getCell(11).value = Number(totalUbiBs.toFixed(2));
+        rTot.getCell(12).value = Number(totalUbiGanUsd.toFixed(2));
+        rTot.getCell(13).value = Number(totalUbiGanBs.toFixed(2));
+        [10, 11, 12, 13].forEach(colIdx => { rTot.getCell(colIdx).numFmt = '0.00'; });
+        pintarFilaCompleta(ws, filaActual, numCols, 'FDE68A', '1B2E25', true, 'right');
+      });
+
+      const buffer = await wb.xlsx.writeBuffer();
+      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `BetoBurgers_Creditos_Por_Ubicacion_${fechaHoy}.xlsx`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('Excel descargado con 4 pestañas, colores y desglose por tramos.');
+    }
+
+  /* ================= NUEVA FACTURA Y ACCIONES ================= */
+    function abrirModalNuevaFactura() {
+      const fechaEl = document.getElementById('nf-fecha');
+      if (fechaEl) fechaEl.value = formatearFechaLocal(new Date());
+      document.getElementById('nf-pvp').value = '';
+      document.getElementById('nf-cantidad').value = 1;
+      const modEl = document.getElementById('nf-modalidad');
+      if (modEl) modEl.value = 'Delivery';
+      document.getElementById('nf-preview-usd').textContent = '$0.00 USD';
+      document.getElementById('modal-nueva-factura').classList.remove('hidden');
+    }
+
+    function cerrarModalNuevaFactura() {
+      document.getElementById('modal-nueva-factura').classList.add('hidden');
+    }
+
+    function actualizarPreviewNuevaFactura() {
+      const pvp = Number(document.getElementById('nf-pvp').value || 0);
+      const cant = Number(document.getElementById('nf-cantidad').value || 0);
+      document.getElementById('nf-preview-usd').textContent = `$${(pvp * cant).toFixed(2)} USD`;
+    }
+
+    async function guardarNuevaFactura(e) {
+      e.preventDefault();
+      const cedRaw = document.getElementById('nf-ci').value.trim().toUpperCase();
+      const ci = cedRaw.startsWith('V-') || cedRaw.startsWith('E-') ? cedRaw : `V-${cedRaw}`;
+      const producto = document.getElementById('nf-producto').value.trim();
+      const pvp = Number(document.getElementById('nf-pvp').value);
+      const cantidad = Number(document.getElementById('nf-cantidad').value);
+      const modalidad = document.getElementById('nf-modalidad')?.value || 'Delivery';
+
+      const nueva = {
+        id: 'fac-' + Date.now(),
+        codigo: 'FAC-' + Math.floor(200 + Math.random() * 899),
+        producto,
+        pvp,
+        cantidad,
+        abonado_usd: 0,
+        items: [{ nombre: producto, pvp, cantidad }],
+        cliente_nombre: document.getElementById('nf-cliente').value.trim(),
+        ci,
+        telefono: document.getElementById('nf-telefono').value.trim(),
+        ubicacion: document.getElementById('nf-ubicacion').value,
+        modalidad,
+        fecha_factura: document.getElementById('nf-fecha').value,
+        estado: 'pendiente'
+      };
+
+      state.facturas.unshift(nueva);
+      await guardarEstado(true);
+      cerrarModalNuevaFactura();
+      renderizarCreditos();
+      toast('Factura registrada por separado.');
+    }
+
+    /* ================= MODAL TASAS ================= */
+    function abrirModalTasas() {
+      document.getElementById('inp-tasa-bcv').value = state.tasas.bcv_usd;
+      document.getElementById('inp-tasa-euro').value = state.tasas.bcv_euro;
+      actualizarPreviewModalTasas();
+      document.getElementById('inp-tasa-bcv').oninput = actualizarPreviewModalTasas;
+      document.getElementById('inp-tasa-euro').oninput = actualizarPreviewModalTasas;
+      document.getElementById('modal-tasas').classList.remove('hidden');
+    }
+
+    function cerrarModalTasas() {
+      document.getElementById('modal-tasas').classList.add('hidden');
+    }
+
+    function actualizarPreviewModalTasas() {
+      const u = Number(document.getElementById('inp-tasa-bcv').value || 0);
+      const e = Number(document.getElementById('inp-tasa-euro').value || 0);
+      document.getElementById('prev-tasa-prom').textContent = `${((u + e) / 2).toFixed(2)} Bs`;
+    }
+
+    async function guardarTasasManuales(e) {
+      e.preventDefault();
+      state.tasas.bcv_usd = Number(document.getElementById('inp-tasa-bcv').value);
+      state.tasas.bcv_euro = Number(document.getElementById('inp-tasa-euro').value);
+      state.tasas.ultima_actualizacion = formatearFechaLocal(new Date());
+      await guardarEstado(true);
+      actualizarHeaderTasas();
+      renderizarCreditos();
+      cerrarModalTasas();
+      toast('Tasas actualizadas.');
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    // Inicialización
+    actualizarHeaderTasas();
+    renderizarCreditos();
+    actualizarTasasAutomaticas(false);
+  </script>
+</body>
+</html>
