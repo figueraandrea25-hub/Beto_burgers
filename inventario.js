@@ -294,6 +294,44 @@ function setInventarioState(list) {
   }
 }
 
+function getTasaRefBcv() {
+  if (typeof state !== "undefined" && state.tasas) {
+    return parseFloat(state.tasas.tramo1 || state.tasas.bcv_usd || state.tasas.usd || 0) || 0;
+  }
+  return 0;
+}
+
+function calcularMetricasInventario(items) {
+  const controlados = items.filter(p => Boolean(p.controla_stock));
+  const totalItems = items.length;
+  const totalUnits = controlados.reduce((acc, p) => acc + (parseInt(p.stock, 10) || 0), 0);
+  const totalValorUsd = controlados.reduce(
+    (acc, p) => acc + (parseInt(p.stock, 10) || 0) * (parseFloat(p.pvp_usd) || 0),
+    0
+  );
+  const agotadosCount = controlados.filter(p => (parseInt(p.stock, 10) || 0) === 0).length;
+  const bajoStockCount = controlados.filter(p => {
+    const s = parseInt(p.stock, 10) || 0;
+    const min = parseInt(p.stock_minimo, 10) || 5;
+    return s > 0 && s <= min;
+  }).length;
+  const sinPrecioCount = items.filter(p => (parseFloat(p.pvp_usd) || 0) <= 0).length;
+  const tasa = getTasaRefBcv();
+  const totalValorBs = tasa > 0 ? totalValorUsd * tasa : 0;
+
+  return {
+    totalItems,
+    totalUnits,
+    totalValorUsd,
+    totalValorBs,
+    tasa,
+    agotadosCount,
+    bajoStockCount,
+    alertaTotalCount: agotadosCount + bajoStockCount,
+    sinPrecioCount
+  };
+}
+
 function switchAppTab(tab) {
   const vCred = document.getElementById("viewCreditos");
   const vInv = document.getElementById("viewInventario");
@@ -423,6 +461,40 @@ async function adjustStockDirect(prodId, delta) {
   }
 }
 
+async function updateProductPrice(prodId) {
+  const items = getInventarioState();
+  const prod = items.find(p => p.id === prodId);
+  if (!prod) return;
+
+  const inp = document.getElementById(`pvpInput_${prodId}`);
+  if (!inp) return;
+  const nuevoPvp = parseFloat(inp.value);
+  if (isNaN(nuevoPvp) || nuevoPvp < 0) {
+    alert("Ingresa un precio ($) válido igual o mayor a 0.");
+    return;
+  }
+
+  const pvpRedondeado = Number(nuevoPvp.toFixed(2));
+  const updatedAt = new Date().toISOString();
+  prod.pvp_usd = pvpRedondeado;
+  prod.updated_at = updatedAt;
+
+  setInventarioState(items);
+  renderInventario();
+
+  try {
+    await sbRest(`productos?id=eq.${encodeURIComponent(prodId)}`, {
+      method: "PATCH",
+      body: { pvp_usd: pvpRedondeado, updated_at: updatedAt },
+      prefer: "return=minimal"
+    });
+    setSyncBadge(`🟢 Precio $${pvpRedondeado.toFixed(2)} en ${prod.nombre}`, true);
+  } catch (err) {
+    console.error(err);
+    setSyncBadge("🟡 Error al guardar precio", false);
+  }
+}
+
 function openNewProductModal() {
   const m = document.getElementById("newProductModal");
   if (m) m.style.display = "flex";
@@ -437,7 +509,7 @@ async function saveNewProductToSupabase() {
   const nombre = (document.getElementById("npNombre").value || "").trim();
   const ref = (document.getElementById("npRef").value || "").trim() || `GEN-${Date.now().toString().slice(-4)}`;
   const categoria = (document.getElementById("npCategoria").value || "General").trim();
-  const pvp_usd = parseFloat(document.getElementById("npPvp").value) || 0;
+  const pvp_usd = Number((parseFloat(document.getElementById("npPvp").value) || 0).toFixed(2));
   const stock = Math.max(0, parseInt(document.getElementById("npStock").value, 10) || 0);
   const stock_minimo = Math.max(0, parseInt(document.getElementById("npMinimo").value, 10) || 5);
   const controla_stock = Boolean(document.getElementById("npControlaStock").checked);
@@ -493,20 +565,18 @@ function renderInventario() {
   const cat = document.getElementById("invCategoryFilter")?.value || "ALL";
   const onlyLow = Boolean(document.getElementById("invOnlyLowCheckbox")?.checked);
 
-  const totalUnits = items.reduce((acc, p) => acc + (p.controla_stock ? (parseInt(p.stock, 10) || 0) : 0), 0);
-  const totalValor = items.reduce((acc, p) => acc + (p.controla_stock ? (parseInt(p.stock, 10) || 0) * (parseFloat(p.pvp_usd) || 0) : 0), 0);
-  const lowCount = items.filter(p => p.controla_stock && (parseInt(p.stock, 10) || 0) <= (parseInt(p.stock_minimo, 10) || 5)).length;
+  const m = calcularMetricasInventario(items);
 
   const navCount = document.getElementById("navInvCount");
-  if (navCount) navCount.textContent = items.length;
+  if (navCount) navCount.textContent = m.totalItems;
   const kpiItems = document.getElementById("invKpiTotalItems");
-  if (kpiItems) kpiItems.textContent = items.length;
+  if (kpiItems) kpiItems.textContent = m.totalItems;
   const kpiUnits = document.getElementById("invKpiTotalUnits");
-  if (kpiUnits) kpiUnits.textContent = totalUnits;
+  if (kpiUnits) kpiUnits.textContent = m.totalUnits;
   const kpiVal = document.getElementById("invKpiValorUsd");
-  if (kpiVal) kpiVal.textContent = `$${totalValor.toFixed(2)}`;
+  if (kpiVal) kpiVal.textContent = `$${m.totalValorUsd.toFixed(2)}`;
   const kpiLow = document.getElementById("invKpiLowStock");
-  if (kpiLow) kpiLow.textContent = lowCount;
+  if (kpiLow) kpiLow.textContent = `${m.alertaTotalCount} (${m.agotadosCount} agot.)`;
 
   const filtered = items.filter(p => {
     const matchText = !q ||
@@ -514,24 +584,42 @@ function renderInventario() {
       (p.ref || "").toLowerCase().includes(q) ||
       (p.categoria || "").toLowerCase().includes(q);
     const matchCat = cat === "ALL" || p.categoria === cat;
-    const isLow = p.controla_stock && (parseInt(p.stock, 10) || 0) <= (parseInt(p.stock_minimo, 10) || 5);
+    const stockNum = parseInt(p.stock, 10) || 0;
+    const minNum = parseInt(p.stock_minimo, 10) || 5;
+    const isLow = p.controla_stock && stockNum <= minNum;
     return matchText && matchCat && (!onlyLow || isLow);
   });
 
   tbody.innerHTML = filtered.map(p => {
     const stockNum = parseInt(p.stock, 10) || 0;
     const minNum = parseInt(p.stock_minimo, 10) || 5;
+    const pvpNum = parseFloat(p.pvp_usd) || 0;
     const isLow = p.controla_stock && stockNum <= minNum;
+    const isZeroPvp = pvpNum <= 0;
+
     const stockBadge = !p.controla_stock
       ? `<span style="padding:4px 8px; border-radius:999px; background:#e0fbfc; color:#005f73; font-size:0.78rem; font-weight:700;">Al momento</span>`
       : `<span style="padding:4px 8px; border-radius:999px; background:${isLow ? "#fde2e4" : "#d8f3dc"}; color:${isLow ? "#9b2226" : "#1b4332"}; font-size:0.78rem; font-weight:700;">${stockNum} und</span>`;
 
     return `
-      <tr style="border-bottom:1px solid #e2e8f0;">
+      <tr style="border-bottom:1px solid #e2e8f0; background:${isZeroPvp ? "#fffbeb" : "#ffffff"};">
         <td style="padding:10px 12px; color:#475569; font-family:monospace;">${p.ref || "-"}</td>
-        <td style="padding:10px 12px; font-weight:600; color:#0f172a;">${p.nombre}</td>
+        <td style="padding:10px 12px; font-weight:600; color:#0f172a;">
+          ${p.nombre}
+          ${isZeroPvp ? `<span style="margin-left:6px; padding:2px 6px; border-radius:6px; background:#fef3c7; color:#92400e; font-size:0.72rem; font-weight:700;">PVP $0</span>` : ""}
+        </td>
         <td style="padding:10px 12px; color:#334155;">${p.categoria || "General"}</td>
-        <td style="padding:10px 12px; font-weight:700; color:#1b4332;">$${(parseFloat(p.pvp_usd) || 0).toFixed(2)}</td>
+        <td style="padding:10px 12px;">
+          <div style="display:flex; align-items:center; gap:4px;">
+            <span style="font-weight:700; color:#1b4332;">$</span>
+            <input type="number" id="pvpInput_${p.id}" value="${pvpNum.toFixed(2)}" step="0.01" min="0"
+              style="width:74px; padding:4px 6px; border:1px solid #94a3b8; border-radius:6px; font-weight:700; color:#1b4332;">
+            <button type="button" onclick="updateProductPrice('${p.id}')" title="Guardar nuevo precio"
+              style="padding:4px 8px; border-radius:6px; border:1px solid #2d6a4f; background:#edf6f2; color:#1b4332; font-weight:700; cursor:pointer; font-size:0.78rem;">
+              OK
+            </button>
+          </div>
+        </td>
         <td style="padding:10px 12px;">${stockBadge}</td>
         <td style="padding:10px 12px;">
           <div style="display:flex; align-items:center; gap:5px;">
@@ -547,6 +635,183 @@ function renderInventario() {
       </tr>
     `;
   }).join("");
+}
+
+async function exportarInventarioExcelBonito() {
+  if (typeof ExcelJS === "undefined") {
+    alert("No se cargó ExcelJS en la página.");
+    return;
+  }
+
+  const items = getInventarioState();
+  const m = calcularMetricasInventario(items);
+  const wb = new ExcelJS.Workbook();
+  wb.creator = "Beto Burgers";
+  wb.created = new Date();
+
+  const headerFill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1B4332" } };
+  const subHeaderFill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFD8F3DC" } };
+  const zebraFill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF4F9F6" } };
+  const alertFill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFDE2E4" } };
+  const borderThin = {
+    top: { style: "thin", color: { argb: "FFD8E2DC" } },
+    bottom: { style: "thin", color: { argb: "FFD8E2DC" } },
+    left: { style: "thin", color: { argb: "FFD8E2DC" } },
+    right: { style: "thin", color: { argb: "FFD8E2DC" } }
+  };
+
+  // Pestaña 1: Inventario General
+  const ws1 = wb.addWorksheet("Inventario General", { views: [{ showGridLines: true }] });
+  ws1.mergeCells("A1:I1");
+  ws1.getCell("A1").value = "BETO BURGERS — REPORTE DE INVENTARIO Y PRECIOS";
+  ws1.getCell("A1").font = { name: "Calibri", size: 15, bold: true, color: { argb: "FFFFFFFF" } };
+  ws1.getCell("A1").fill = headerFill;
+  ws1.getCell("A1").alignment = { vertical: "middle", horizontal: "left", indent: 1 };
+  ws1.getRow(1).height = 28;
+
+  ws1.mergeCells("A2:I2");
+  ws1.getCell("A2").value = `Fecha: ${new Date().toLocaleDateString("es-VE")} | Ítems: ${m.totalItems} | Unidades: ${m.totalUnits} | Valor Stock: $${m.totalValorUsd.toFixed(2)} | Alertas stock: ${m.alertaTotalCount}`;
+  ws1.getCell("A2").font = { name: "Calibri", size: 10, bold: true, color: { argb: "FF1B4332" } };
+  ws1.getCell("A2").fill = subHeaderFill;
+  ws1.getRow(2).height = 20;
+
+  const cols1 = [
+    { header: "REF", key: "ref", width: 12 },
+    { header: "Producto", key: "nombre", width: 38 },
+    { header: "Categoría", key: "categoria", width: 24 },
+    { header: "Tipo Control", key: "tipo", width: 16 },
+    { header: "PVP ($)", key: "pvp_usd", width: 13 },
+    { header: "Stock", key: "stock", width: 11 },
+    { header: "Stock Mín.", key: "stock_minimo", width: 12 },
+    { header: "Valor Total ($)", key: "valor_usd", width: 16 },
+    { header: "Estado", key: "estado", width: 16 }
+  ];
+  ws1.columns = cols1;
+
+  const headerRow1 = ws1.getRow(4);
+  headerRow1.values = cols1.map(c => c.header);
+  headerRow1.height = 22;
+  headerRow1.eachCell(cell => {
+    cell.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FFFFFFFF" } };
+    cell.fill = headerFill;
+    cell.alignment = { vertical: "middle", horizontal: "center" };
+    cell.border = borderThin;
+  });
+
+  let rowIdx = 5;
+  items.forEach((p, idx) => {
+    const stockNum = parseInt(p.stock, 10) || 0;
+    const minNum = parseInt(p.stock_minimo, 10) || 5;
+    const pvpNum = parseFloat(p.pvp_usd) || 0;
+    const valorTotal = p.controla_stock ? stockNum * pvpNum : 0;
+    const isAlert = p.controla_stock && stockNum <= minNum;
+    const estadoTxt = !p.controla_stock
+      ? "Al momento"
+      : stockNum === 0
+      ? "Agotado"
+      : stockNum <= minNum
+      ? "Stock bajo"
+      : "OK";
+
+    const r = ws1.getRow(rowIdx);
+    r.values = [
+      p.ref || "-",
+      p.nombre,
+      p.categoria || "General",
+      p.controla_stock ? "Stock" : "Menú",
+      pvpNum,
+      p.controla_stock ? stockNum : "-",
+      p.controla_stock ? minNum : "-",
+      valorTotal,
+      estadoTxt
+    ];
+    r.height = 19;
+    r.eachCell((cell, colNumber) => {
+      cell.border = borderThin;
+      cell.font = { name: "Calibri", size: 10, color: { argb: isAlert ? "FF9B2226" : "FF1E293B" } };
+      if (isAlert) {
+        cell.fill = alertFill;
+      } else if (idx % 2 === 1) {
+        cell.fill = zebraFill;
+      }
+      if (colNumber === 5 || colNumber === 8) {
+        cell.numFmt = "$#,##0.00";
+        cell.alignment = { horizontal: "right", vertical: "middle" };
+      } else if (colNumber === 6 || colNumber === 7) {
+        cell.alignment = { horizontal: "center", vertical: "middle" };
+      } else {
+        cell.alignment = { horizontal: colNumber === 1 || colNumber === 4 || colNumber === 9 ? "center" : "left", vertical: "middle" };
+      }
+    });
+    rowIdx++;
+  });
+
+  // Pestaña 2: Resumen por Categoría
+  const ws2 = wb.addWorksheet("Por Categoría", { views: [{ showGridLines: true }] });
+  ws2.mergeCells("A1:E1");
+  ws2.getCell("A1").value = "RESUMEN DE INVENTARIO POR CATEGORÍA";
+  ws2.getCell("A1").font = { name: "Calibri", size: 14, bold: true, color: { argb: "FFFFFFFF" } };
+  ws2.getCell("A1").fill = headerFill;
+  ws2.getRow(1).height = 26;
+
+  const h2 = ws2.getRow(3);
+  h2.values = ["Categoría", "Total Ítems", "Unidades Stock", "Valor Total ($)", "Alertas"];
+  h2.height = 22;
+  h2.eachCell(c => {
+    c.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FFFFFFFF" } };
+    c.fill = headerFill;
+    c.alignment = { horizontal: "center", vertical: "middle" };
+    c.border = borderThin;
+  });
+
+  ws2.columns = [
+    { width: 32 },
+    { width: 14 },
+    { width: 16 },
+    { width: 18 },
+    { width: 14 }
+  ];
+
+  const mapaCat = new Map();
+  items.forEach(p => {
+    const c = p.categoria || "General";
+    if (!mapaCat.has(c)) mapaCat.set(c, { cat: c, items: 0, und: 0, val: 0, alertas: 0 });
+    const entry = mapaCat.get(c);
+    const s = parseInt(p.stock, 10) || 0;
+    const min = parseInt(p.stock_minimo, 10) || 5;
+    const pvp = parseFloat(p.pvp_usd) || 0;
+    entry.items += 1;
+    if (p.controla_stock) {
+      entry.und += s;
+      entry.val += s * pvp;
+      if (s <= min) entry.alertas += 1;
+    }
+  });
+
+  let r2Idx = 4;
+  [...mapaCat.values()].sort((a, b) => b.val - a.val).forEach(entry => {
+    const row = ws2.getRow(r2Idx);
+    row.values = [entry.cat, entry.items, entry.und, entry.val, entry.alertas];
+    row.height = 19;
+    row.eachCell((cell, idx) => {
+      cell.border = borderThin;
+      cell.font = { name: "Calibri", size: 10 };
+      if (idx === 4) cell.numFmt = "$#,##0.00";
+      cell.alignment = { horizontal: idx === 1 ? "left" : "center", vertical: "middle" };
+    });
+    r2Idx++;
+  });
+
+  const buffer = await wb.xlsx.writeBuffer();
+  const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `Beto_Burgers_Inventario_${new Date().toISOString().slice(0, 10)}.xlsx`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
 }
 
 window.addEventListener("DOMContentLoaded", () => {
