@@ -75,6 +75,33 @@
 
   <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
 
+<!-- PESTAÑAS CRÉDITOS / INVENTARIO -->
+    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; background:#ffffff; border:1px solid #d8e2dc; border-radius:16px;">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" id="tabBtnCreditos" onclick="switchAppTab('creditos')"
+          style="padding:9px 16px; border-radius:10px; border:none; font-weight:800; font-size:0.8rem; cursor:pointer; background:#1b4332; color:#ffffff;">
+          💳 Créditos y Cobranzas
+        </button>
+        <button type="button" id="tabBtnInventario" onclick="switchAppTab('inventario')"
+          style="padding:9px 16px; border-radius:10px; border:1px solid #2d6a4f; font-weight:800; font-size:0.8rem; cursor:pointer; background:#ffffff; color:#1b4332;">
+          📦 Inventario (<span id="navInvCount">0</span>)
+        </button>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px; font-size:0.78rem;">
+        <span id="sbSyncStatus" style="padding:5px 10px; border-radius:999px; background:#d8f3dc; color:#1b4332; font-weight:700;">
+          🟢 Supabase listo
+        </span>
+        <button type="button" onclick="syncAllWithSupabase(true)"
+          style="padding:6px 12px; border-radius:9px; border:1px solid #c7d6ce; background:#f8faf9; color:#1b4332; font-weight:700; cursor:pointer;">
+          ↻ Sincronizar
+        </button>
+      </div>
+    </div>
+
+    <!-- INICIO VISTA CRÉDITOS -->
+    <div id="viewCreditos" class="space-y-6">
+      <!-- AQUÍ VA TU RESUMEN GENERAL LIGERO, ALERTA DÍAS 6/8/14/16 Y SECCIÓN PRINCIPAL DE CRÉDITOS -->
+
     <!-- RESUMEN GENERAL LIGERO -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
       <div class="card-soft rounded-2xl p-4">
@@ -243,6 +270,209 @@
       <div id="grid-creditos" class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2"></div>
 
     </section>
+
+        <div class="md:col-span-4 space-y-2">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 mb-1">Filtrar por fecha</label>
+            <select id="filtro-atajo-fecha" onchange="manejarCambioAtajoFecha()" class="w-full px-3.5 py-2.5 rounded-xl input-soft text-xs font-bold">
+              <option value="todas">Todas las fechas</option>
+              <option value="hoy">Hoy</option>
+              <option value="ayer">Ayer</option>
+              <option value="anteayer">Anteayer</option>
+              <option value="semana_pasada">Hace una Semana</option>
+              <option value="hace_un_mes">Hace un mes</option>
+              <option value="personalizada">Fecha exacta...</option>
+            </select>
+          </div>
+
+          <div id="contenedor-fechas-exactas" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">Desde</label>
+              <input
+                id="filtro-fecha-desde"
+                type="date"
+                onchange="renderizarCreditos()"
+                class="w-full px-3 py-2 rounded-xl input-soft text-xs font-bold"
+              />
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">Hasta</label>
+              <input
+                id="filtro-fecha-hasta"
+                type="date"
+                onchange="renderizarCreditos()"
+                class="w-full px-3 py-2 rounded-xl input-soft text-xs font-bold"
+              />
+            </div>
+
+            <div class="sm:col-span-2 flex justify-end">
+              <button
+                type="button"
+                onclick="limpiarFiltrosFechas()"
+                class="px-3 py-1.5 rounded-lg bg-[#f4f7f5] hover:bg-[#e8f3ee] text-[#1b4332] border border-[#c7d6ce] font-bold text-[11px] transition"
+              >
+                Limpiar fechas
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTONES RÁPIDOS DE FILTRO POR DÍAS DE AVISO (6, 8, 14, 16) -->
+      <div class="flex flex-wrap items-center gap-2 text-xs pt-1">
+        <span class="text-slate-500 font-semibold">Filtro rápido avisos:</span>
+        <button onclick="setFiltroDiaAviso(null)" id="btn-dia-todos" class="px-3 py-1 rounded-lg bg-[#2d6a4f] text-white font-bold">Todos</button>
+        <button onclick="setFiltroDiaAviso(6)" id="btn-dia-6" class="px-3 py-1 rounded-lg bg-[#f4f7f5] hover:bg-[#e8f3ee] text-slate-700 border border-[#d8e2dc] font-bold">6 días (Aviso)</button>
+        <button onclick="setFiltroDiaAviso(8)" id="btn-dia-8" class="px-3 py-1 rounded-lg bg-[#f4f7f5] hover:bg-[#fefae0] text-slate-700 border border-[#d8e2dc] font-bold">8 días (Aumentó)</button>
+        <button onclick="setFiltroDiaAviso(14)" id="btn-dia-14" class="px-3 py-1 rounded-lg bg-[#f4f7f5] hover:bg-[#fefae0] text-slate-700 border border-[#d8e2dc] font-bold">14 días (Aviso)</button>
+        <button onclick="setFiltroDiaAviso(16)" id="btn-dia-16" class="px-3 py-1 rounded-lg bg-[#f4f7f5] hover:bg-[#fdf0f0] text-slate-700 border border-[#d8e2dc] font-bold">16 días (Aumentó)</button>
+      </div>
+
+      <!-- RECUADROS LIMPIOS POR FACTURA / CLIENTE (NO PESADOS PARA LA VISTA) -->
+      <div id="grid-creditos" class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2"></div>
+
+    </section>
+    </div>
+  <!-- INICIO VISTA INVENTARIO -->
+    <section id="viewInventario" style="display:none;" class="space-y-5">
+      <!-- Métricas útiles para el dueño -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="card-soft rounded-2xl p-4">
+          <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Ítems en Catálogo</p>
+          <p id="invKpiTotalItems" class="text-2xl font-extrabold text-[#1b4332] mt-1">0</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">Productos y menú registrados</p>
+        </div>
+        <div class="card-soft rounded-2xl p-4">
+          <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Unidades Físicas</p>
+          <p id="invKpiTotalUnits" class="text-2xl font-extrabold text-[#2d6a4f] mt-1">0</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">Stock controlado en almacén</p>
+        </div>
+        <div class="card-soft rounded-2xl p-4 bg-[#f2f9f5]">
+          <p class="text-xs font-bold uppercase tracking-wider text-[#2d6a4f]">Valor del Stock ($)</p>
+          <p id="invKpiValorUsd" class="text-2xl font-extrabold text-[#1b4332] mt-1">$0.00</p>
+          <p class="text-[11px] font-semibold text-[#40916c]">Capital en mercancía (PVP)</p>
+        </div>
+        <div class="card-soft rounded-2xl p-4 bg-[#fff8f8] border-[#f5c2c7]">
+          <p class="text-xs font-bold uppercase tracking-wider text-[#9b2226]">Alertas Stock / Agotados</p>
+          <p id="invKpiLowStock" class="text-2xl font-extrabold text-[#9b2226] mt-1">0</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">En o bajo stock mínimo</p>
+        </div>
+      </div>
+
+      <!-- Barra de búsqueda, filtros y acciones -->
+      <div class="card-soft rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#e6eee9] pb-4">
+          <div>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#40916c]">Control de Mercancía</span>
+            <h2 class="text-xl font-extrabold text-[#1b4332]">Inventario y Precios</h2>
+            <p class="text-xs text-slate-500">Suma unidades, ajusta precios ($) al instante y descarga el reporte en Excel.</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" onclick="exportarInventarioExcelBonito()"
+              style="padding:10px 16px; border-radius:10px; border:1px solid #1b4332; background:#edf6f2; color:#1b4332; font-weight:700; cursor:pointer;">
+              📊 Exportar Excel
+            </button>
+            <button type="button" onclick="openNewProductModal()"
+              style="padding:10px 16px; border-radius:10px; border:none; background:#2d6a4f; color:#fff; font-weight:700; cursor:pointer;">
+              + Nuevo Producto
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center text-xs">
+          <div class="md:col-span-5">
+            <input id="invSearchInput" type="text" oninput="renderInventario()"
+              placeholder="🔍 Buscar por nombre, REF o categoría..."
+              class="w-full px-3.5 py-2.5 rounded-xl input-soft font-semibold" />
+          </div>
+          <div class="md:col-span-4">
+            <select id="invCategoryFilter" onchange="renderInventario()"
+              class="w-full px-3.5 py-2.5 rounded-xl input-soft font-bold">
+              <option value="ALL">Todas las categorías</option>
+            </select>
+          </div>
+          <div class="md:col-span-3">
+            <label class="flex items-center gap-2 font-bold text-slate-700 cursor-pointer select-none">
+              <input id="invOnlyLowCheckbox" type="checkbox" onchange="renderInventario()" class="rounded accent-[#2d6a4f]" />
+              Solo stock bajo o agotados
+            </label>
+          </div>
+        </div>
+
+        <!-- Tabla de inventario -->
+        <div class="overflow-x-auto rounded-xl border border-[#e2e8f0]">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-[#1b4332] text-white">
+                <th class="py-3 px-3">REF</th>
+                <th class="py-3 px-3">Producto</th>
+                <th class="py-3 px-3">Categoría</th>
+                <th class="py-3 px-3">PVP ($)</th>
+                <th class="py-3 px-3">Stock</th>
+                <th class="py-3 px-3">Agregar cantidad</th>
+                <th class="py-3 px-3">Ajuste</th>
+              </tr>
+            </thead>
+            <tbody id="invTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <!-- FIN VISTA INVENTARIO -->
+
+    <!-- MODAL NUEVO PRODUCTO -->
+    <div id="newProductModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.45); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+      <div class="bg-white border border-[#d8e2dc] rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4 text-xs">
+        <div class="flex justify-between items-start">
+          <div>
+            <span class="text-[11px] font-extrabold uppercase text-[#2d6a4f]">Catálogo</span>
+            <h3 class="text-lg font-extrabold text-[#1b4332]">Nuevo Producto</h3>
+          </div>
+          <button type="button" onclick="closeNewProductModal()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none">&times;</button>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Nombre del producto *</label>
+            <input id="npNombre" type="text" placeholder="Ej. Refresco 1.5L" class="w-full px-3 py-2 rounded-xl input-soft font-semibold" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">Referencia / Código</label>
+              <input id="npRef" type="text" placeholder="Ej. 10300" class="w-full px-3 py-2 rounded-xl input-soft font-semibold" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">Categoría</label>
+              <input id="npCategoria" type="text" value="General" class="w-full px-3 py-2 rounded-xl input-soft font-semibold" />
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-3">
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">PVP ($)</label>
+              <input id="npPvp" type="number" step="0.01" min="0" placeholder="0.00" class="w-full px-3 py-2 rounded-xl input-soft font-bold" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">Stock inicial</label>
+              <input id="npStock" type="number" min="0" value="0" class="w-full px-3 py-2 rounded-xl input-soft font-bold" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">Stock mín.</label>
+              <input id="npMinimo" type="number" min="0" value="5" class="w-full px-3 py-2 rounded-xl input-soft font-bold" />
+            </div>
+          </div>
+          <label class="flex items-center gap-2 font-bold text-slate-700 pt-1 cursor-pointer">
+            <input id="npControlaStock" type="checkbox" checked class="accent-[#2d6a4f]" />
+            Controlar stock físico en almacén
+          </label>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeNewProductModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold">Cancelar</button>
+          <button type="button" onclick="saveNewProductToSupabase()" class="px-4 py-2 rounded-xl bg-[#2d6a4f] hover:bg-[#1b4332] text-white font-extrabold">Guardar Producto</button>
+        </div>
+      </div>
+    </div>
   </main>
 
   <!-- ==================== MODAL TOP 3 DEUDAS MÁS ANTIGUAS ==================== -->
@@ -1499,9 +1729,12 @@
     }
 
     // Inicialización
-    actualizarHeaderTasas();
+actualizarHeaderTasas();
     renderizarCreditos();
     actualizarTasasAutomaticas(false);
   </script>
+
+  <script src="supabase.js"></script>
+  <script src="inventario.js"></script>
 </body>
 </html>
