@@ -1099,3 +1099,137 @@
         `;
       }).join('');
     }
+
+/* ================= TOP 3 DEUDAS MÁS ANTIGUAS ================= */
+    function obtenerTop3Antiguas() {
+      return state.facturas
+        .filter(f => f.estado !== 'pagada')
+        .map(f => ({ ...f, calc: analizarFactura(f) }))
+        .sort((a, b) => b.calc.dias - a.calc.dias)
+        .slice(0, 3);
+    }
+
+    function abrirModalTopAntiguas() {
+      const top3 = obtenerTop3Antiguas();
+      const box = document.getElementById('contenido-top-3');
+      if (top3.length === 0) {
+        box.innerHTML = `<p class="text-slate-500">No hay deudas pendientes registradas.</p>`;
+      } else {
+        box.innerHTML = top3.map((item, idx) => `
+          <div class="rounded-xl bg-[#f8faf9] border border-[#d8e2dc] p-3.5 flex items-center justify-between gap-3">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase text-[#2d6a4f]">#${idx + 1} Más Antigua • ${item.calc.dias} días</span>
+              <p class="font-extrabold text-sm text-[#1b4332]">${item.cliente_nombre} (${item.ci})</p>
+              <p class="text-slate-500">Fecha factura: <strong>${item.fecha_factura}</strong> • ${item.ubicacion} • ${item.modalidad || 'Delivery'}</p>
+            </div>
+            <div class="text-right">
+              <p class="font-extrabold text-sm text-slate-800">${fmtBs(item.calc.montoBs)}</p>
+              <p class="text-[11px] font-bold text-[#2d6a4f]">$${item.calc.saldoUsd.toFixed(2)} USD</p>
+            </div>
+          </div>
+        `).join('');
+      }
+      document.getElementById('modal-top-antiguas').classList.remove('hidden');
+    }
+
+    function cerrarModalTopAntiguas() {
+      document.getElementById('modal-top-antiguas').classList.add('hidden');
+    }
+
+    /* ================= ESTILOS EXCELJS Y EXPORTACIÓN ================= */
+    function aplicarBordeFino(cell, colorHex = 'B7C9BE') {
+      cell.border = {
+        top: { style: 'thin', color: { argb: 'FF' + colorHex } },
+        bottom: { style: 'thin', color: { argb: 'FF' + colorHex } },
+        left: { style: 'thin', color: { argb: 'FF' + colorHex } },
+        right: { style: 'thin', color: { argb: 'FF' + colorHex } }
+      };
+    }
+
+    function pintarFilaCompleta(ws, rowNumber, totalCols, fillHex, fontColorHex = '1B2E25', bold = true, align = 'left') {
+      const row = ws.getRow(rowNumber);
+      for (let c = 1; c <= totalCols; c++) {
+        const cell = row.getCell(c);
+        cell.fill = {
+          type: 'pattern',
+          pattern: 'solid',
+          fgColor: { argb: 'FF' + fillHex }
+        };
+        cell.font = {
+          name: 'Calibri',
+          size: 11,
+          bold,
+          color: { argb: 'FF' + fontColorHex }
+        };
+        cell.alignment = {
+          vertical: 'middle',
+          horizontal: c === 1 ? 'left' : align,
+          wrapText: true
+        };
+        aplicarBordeFino(cell, 'B7C9BE');
+      }
+    }
+
+    async function descargarTop3Excel() {
+      const tasaBcv = Number(state.tasas.bcv_usd);
+      const tasaProm = obtenerTasaTramo2();
+      const tasaEuro = Number(state.tasas.bcv_euro);
+      const fechaHoy = formatearFechaLocal(new Date());
+
+      const wb = new ExcelJS.Workbook();
+      wb.creator = 'Beto Burgers';
+      const ws = wb.addWorksheet('Top 3 Antiguas');
+      const anchos = [10, 22, 14, 16, 14, 12, 24, 12, 12, 15, 18, 18];
+      ws.columns = anchos.map(w => ({ width: w }));
+
+      ws.mergeCells(1, 1, 1, anchos.length);
+      ws.getRow(1).height = 24;
+      ws.getRow(1).getCell(1).value = 'BETO BURGERS — TOP 3 DEUDAS MÁS ANTIGUAS';
+      pintarFilaCompleta(ws, 1, anchos.length, 'FDE68A', '1B2E25', true, 'center');
+
+      ws.mergeCells(2, 1, 2, anchos.length);
+      ws.getRow(2).height = 20;
+      ws.getRow(2).getCell(1).value = `Tasas aplicadas -> BCV $: ${tasaBcv.toFixed(2)} Bs | Promedio: ${tasaProm.toFixed(2)} Bs | BCV €: ${tasaEuro.toFixed(2)} Bs | Fecha: ${fechaHoy}`;
+      pintarFilaCompleta(ws, 2, anchos.length, 'FEF9E7', '334155', true, 'center');
+
+      const headers = [
+        'Puesto', 'Cliente', 'CI', 'Ubicación', 'Fecha Factura', 'Días Deuda',
+        'Tramo', 'Tasa (Bs)', 'Saldo ($)', 'Saldo (Bs)', 'Ganancia Interés ($)', 'Ganancia Interés (Bs)'
+      ];
+      const rHead = ws.getRow(4);
+      rHead.height = 20;
+      headers.forEach((h, i) => { rHead.getCell(i + 1).value = h; });
+      pintarFilaCompleta(ws, 4, anchos.length, 'E9F5EE', '1B4332', true, 'center');
+
+      let fila = 5;
+      obtenerTop3Antiguas().forEach((item, idx) => {
+        const c = item.calc;
+        const row = ws.getRow(fila);
+        row.height = 19;
+        const vals = [
+          `#${idx + 1}`, item.cliente_nombre, item.ci, item.ubicacion,
+          item.fecha_factura, c.dias, c.tramoNombre, Number(c.tasaUsar.toFixed(2)),
+          Number(c.saldoUsd.toFixed(2)), Number(c.montoBs.toFixed(2)),
+          Number(c.gananciaUsd.toFixed(2)), Number(c.gananciaBs.toFixed(2))
+        ];
+        vals.forEach((v, i) => {
+          const cell = row.getCell(i + 1);
+          cell.value = v;
+          if (typeof v === 'number' && !Number.isInteger(v)) cell.numFmt = '0.00';
+        });
+        pintarFilaCompleta(ws, fila, anchos.length, 'FFFFFF', '1E293B', false, 'right');
+        row.getCell(2).alignment = { vertical: 'middle', horizontal: 'left' };
+        fila++;
+      });
+
+      const buffer = await wb.xlsx.writeBuffer();
+      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `BetoBurgers_Top3_Antiguas_${fechaHoy}.xlsx`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('Top 3 descargado en Excel con formato.');
+    }
+      
