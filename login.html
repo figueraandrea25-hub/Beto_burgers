@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Acceso | Beto Burgers</title>
+  <style>
+    :root {
+      --bg: #f3f6f4;
+      --card: #ffffff;
+      --primary: #2d6a4f;
+      --primary-dark: #1b4332;
+      --text: #1f2933;
+      --muted: #616e7c;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #d8e2dc 0%, #f3f6f4 100%);
+      color: var(--text);
+      padding: 16px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 390px;
+      background: var(--card);
+      border-radius: 18px;
+      padding: 32px 28px;
+      box-shadow: 0 14px 34px rgba(27, 67, 50, 0.12);
+      border: 1px solid #e2e8f0;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+    .logo {
+      width: 46px; height: 46px; border-radius: 12px;
+      background: var(--primary-dark); color: #fff;
+      display: grid; place-items: center; font-size: 22px;
+    }
+    h1 { margin: 0; font-size: 1.3rem; color: var(--primary-dark); }
+    p.sub { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 6px; color: var(--primary-dark); }
+    .input-wrap { position: relative; margin-bottom: 14px; }
+    input {
+      width: 100%;
+      padding: 12px 42px 12px 14px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 1rem;
+      outline: none;
+    }
+    input:focus { border-color: var(--primary); }
+    .toggle-pass {
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; cursor: pointer; font-size: 1rem;
+    }
+    button.submit-btn {
+      width: 100%; padding: 12px; background: var(--primary); color: #fff;
+      border: none; border-radius: 10px; font-size: 1rem; font-weight: 600; cursor: pointer;
+    }
+    button.submit-btn:hover { background: var(--primary-dark); }
+    .error-msg {
+      display: none; margin-top: 12px; padding: 10px 12px; border-radius: 8px;
+      background: #fee2e2; color: var(--danger); font-size: 0.85rem; font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-card">
+    <div class="brand">
+      <div class="logo">🍔</div>
+      <div>
+        <h1>Beto Burgers</h1>
+        <p class="sub">Control de Créditos y Cobranzas</p>
+      </div>
+    </div>
+
+    <form id="loginForm">
+      <label for="passwordInput">Contraseña de acceso</label>
+      <div class="input-wrap">
+        <input type="password" id="passwordInput" placeholder="Ingresa la clave del sistema" autocomplete="current-password" required autofocus />
+        <button type="button" class="toggle-pass" id="togglePass" title="Mostrar/ocultar">👁️</button>
+      </div>
+      <button type="submit" class="submit-btn">Entrar al sistema</button>
+      <div class="error-msg" id="errorMsg"></div>
+    </form>
+  </div>
+
+  <script>
+    const SESSION_KEY = "beto_burgers_auth_token";
+    const CLAVE_ESPERADA = "Beto123carro*";
+
+    if (sessionStorage.getItem(SESSION_KEY) === "VALID_SESSION_BETO") {
+      window.location.replace("index.html");
+    }
+
+    const passInput = document.getElementById("passwordInput");
+    const errorMsg = document.getElementById("errorMsg");
+
+    document.getElementById("togglePass").addEventListener("click", () => {
+      passInput.type = passInput.type === "password" ? "text" : "password";
+      passInput.focus();
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      errorMsg.style.display = "none";
+
+      const ingresada = passInput.value;
+      if (ingresada === CLAVE_ESPERADA) {
+        sessionStorage.setItem(SESSION_KEY, "VALID_SESSION_BETO");
+        window.location.replace("index.html");
+      } else {
+        errorMsg.textContent = `Clave incorrecta (longitud escrita: ${ingresada.length}, esperada: ${CLAVE_ESPERADA.length}).`;
+        errorMsg.style.display = "block";
+        passInput.value = "";
+        passInput.focus();
+      }
+    });
+  </script>
+</body>
+</html>

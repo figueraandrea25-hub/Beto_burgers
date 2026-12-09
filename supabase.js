@@ -1,8 +1,287 @@
 const SUPABASE_URL = "https://ozlramjtsknhpyklmwkl.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_RmACFBh_2n1-JyMi3crGBA__yoAiXdx";
 
+const BETO_LOCAL_CACHE_KEY = "beto_burgers_cache_v3";
+const BETO_DEFAULT_UBICACIONES = ["Ubicación 1", "Ubicación 2", "Ubicación 3", "Ubicación 4"];
+
+const BETO_CATALOGO_INICIAL = [
+  { id: "PROD-10053-0", ref: "10053", nombre: "Arroz Mary Premium", categoria: "Almuerzo", pvp_usd: 2.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10100-1", ref: "10100", nombre: "Arroz Pantera", categoria: "Almuerzo", pvp_usd: 1.6, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10088-2", ref: "10088", nombre: "Arroz Mary Tradicional", categoria: "Almuerzo", pvp_usd: 1.1, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10089-3", ref: "10089", nombre: "Pasta larga mary", categoria: "Almuerzo", pvp_usd: 2.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10090-4", ref: "10090", nombre: "Pasta Pluma Mary 1k", categoria: "Almuerzo", pvp_usd: 2.8, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10214-5", ref: "10214", nombre: "Pasta Pluma Mary 500 gr", categoria: "Almuerzo", pvp_usd: 1.7, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10013-6", ref: "10013", nombre: "Agua 5 litros", categoria: "Bebidas", pvp_usd: 3.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10054-7", ref: "10054", nombre: "Agua 500 ml", categoria: "Bebidas", pvp_usd: 0.5, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10009-8", ref: "10009", nombre: "Agua litro medio", categoria: "Bebidas", pvp_usd: 1.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10230-9", ref: "10230", nombre: "Agua nevada gas", categoria: "Bebidas", pvp_usd: 1.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10255-10", ref: "10255", nombre: "Agua nevada gas 1.5 l", categoria: "Bebidas", pvp_usd: 1.8, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10283-11", ref: "10283", nombre: "Chicha 1 L", categoria: "Bebidas", pvp_usd: 5.49, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10284-12", ref: "10284", nombre: "Chicha 500 ml", categoria: "Bebidas", pvp_usd: 3.15, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10026-13", ref: "10026", nombre: "Chinoto 1 litro", categoria: "Bebidas", pvp_usd: 1.3, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10027-14", ref: "10027", nombre: "Chinoto 1,5 litros", categoria: "Bebidas", pvp_usd: 1.8, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10028-15", ref: "10028", nombre: "Chinoto 2 litros", categoria: "Bebidas", pvp_usd: 2.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10024-16", ref: "10024", nombre: "Coca-Cola 1 litro", categoria: "Bebidas", pvp_usd: 1.3, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10019-17", ref: "10019", nombre: "Coca-Cola 1,5 l", categoria: "Bebidas", pvp_usd: 1.5, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10018-18", ref: "10018", nombre: "Coca-Cola 2 litros", categoria: "Bebidas", pvp_usd: 2.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10264-19", ref: "10264", nombre: "Fanta 1lt", categoria: "Bebidas", pvp_usd: 1.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10265-20", ref: "10265", nombre: "Fanta 2l", categoria: "Bebidas", pvp_usd: 2.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10004-21", ref: "10004", nombre: "Fruttsi", categoria: "Bebidas", pvp_usd: 0.7, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10020-22", ref: "10020", nombre: "Gatorade", categoria: "Bebidas", pvp_usd: 2.3, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10006-23", ref: "10006", nombre: "Glup 1 litro", categoria: "Bebidas", pvp_usd: 1.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10005-24", ref: "10005", nombre: "Glup 2 litros", categoria: "Bebidas", pvp_usd: 1.5, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10010-25", ref: "10010", nombre: "Glup 400 ml", categoria: "Bebidas", pvp_usd: 0.6, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10008-26", ref: "10008", nombre: "Golden, 1 litros", categoria: "Bebidas", pvp_usd: 1.2, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10007-27", ref: "10007", nombre: "Goldenn 2 litros", categoria: "Bebidas", pvp_usd: 1.6, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10191-28", ref: "10191", nombre: "Jugo Del Valle 1.5", categoria: "Bebidas", pvp_usd: 1.75, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10192-29", ref: "10192", nombre: "Jugo Del Valle 500ml", categoria: "Bebidas", pvp_usd: 1.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10252-30", ref: "10252", nombre: "Jugo Frica 1L", categoria: "Bebidas", pvp_usd: 3.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10253-31", ref: "10253", nombre: "Jugo Frica 500 ML", categoria: "Bebidas", pvp_usd: 1.7, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10022-32", ref: "10022", nombre: "Jugo Valencia 1L", categoria: "Bebidas", pvp_usd: 2.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10029-33", ref: "10029", nombre: "Justy", categoria: "Bebidas", pvp_usd: 1.3, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10241-34", ref: "10241", nombre: "Justy 400ml", categoria: "Bebidas", pvp_usd: 0.6, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10042-35", ref: "10042", nombre: "Malta", categoria: "Bebidas", pvp_usd: 0.9, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10059-36", ref: "10059", nombre: "Malta 1.5 litros", categoria: "Bebidas", pvp_usd: 3.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10025-37", ref: "10025", nombre: "Pepsi 2 litros", categoria: "Bebidas", pvp_usd: 1.9, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10281-38", ref: "10281", nombre: "Riko malt 1 L", categoria: "Bebidas", pvp_usd: 5.8, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10282-39", ref: "10282", nombre: "Riko malt 500 ml", categoria: "Bebidas", pvp_usd: 3.1, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10031-40", ref: "10031", nombre: "Speed lata", categoria: "Bebidas", pvp_usd: 1.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10055-41", ref: "10055", nombre: "Speed Max", categoria: "Bebidas", pvp_usd: 2.15, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10254-42", ref: "10254", nombre: "Té Frica 1L", categoria: "Bebidas", pvp_usd: 3.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10258-43", ref: "10258", nombre: "Boka", categoria: "Bebidas en polvo", pvp_usd: 0.5, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10048-44", ref: "10048", nombre: "Panelada", categoria: "Bebidas en polvo", pvp_usd: 0.7, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10101-45", ref: "10101", nombre: "Avena Pantera 400 gr", categoria: "Cereales", pvp_usd: 1.9, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10098-46", ref: "10098", nombre: "Azucarada 240 gr", categoria: "Cereales", pvp_usd: 3.5, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10099-47", ref: "10099", nombre: "Cronch flakes 300 gr", categoria: "Cereales", pvp_usd: 3.4, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10246-48", ref: "10246", nombre: "Flips 28g bolsa pequeña chocolate", categoria: "Cereales", pvp_usd: 0.9, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10210-49", ref: "10210", nombre: "Flips bolsa 120 gr choco", categoria: "Cereales", pvp_usd: 2.6, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10201-50", ref: "10201", nombre: "Flips bolsa 120 gr dulce", categoria: "Cereales", pvp_usd: 2.6, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10044-51", ref: "10044", nombre: "Flips Chocolate caja", categoria: "Cereales", pvp_usd: 4.1, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10045-52", ref: "10045", nombre: "Flips dulce de leche", categoria: "Cereales", pvp_usd: 4.1, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10100-53", ref: "10100", nombre: "Fruty aros 240 gr", categoria: "Cereales", pvp_usd: 3.5, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10206-54", ref: "10206", nombre: "Aceite 500 ml", categoria: "Cesta basica", pvp_usd: 2.3, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10103-55", ref: "10103", nombre: "Aceite 700 ml", categoria: "Cesta basica", pvp_usd: 3.7, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10202-56", ref: "10202", nombre: "Aceite 850 ml", categoria: "Cesta basica", pvp_usd: 3.5, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10232-57", ref: "10232", nombre: "Aceite amacor 900 ml", categoria: "Cesta basica", pvp_usd: 5.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10209-58", ref: "10209", nombre: "Aceite Vatel 1 L", categoria: "Cesta basica", pvp_usd: 4.3, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10105-59", ref: "10105", nombre: "Azucar Montalban", categoria: "Cesta basica", pvp_usd: 1.9, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10217-60", ref: "10217", nombre: "Cafe amanecer 100g", categoria: "Cesta basica", pvp_usd: 1.7, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10109-61", ref: "10109", nombre: "Café Amanecer 200 gr", categoria: "Cesta basica", pvp_usd: 2.2, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10222-62", ref: "10222", nombre: "Café arauca 100 gr", categoria: "Cesta basica", pvp_usd: 1.7, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10108-63", ref: "10108", nombre: "Café Arauca 200 gr", categoria: "Cesta basica", pvp_usd: 3.3, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10003-64", ref: "10003", nombre: "Compotas Heinz", categoria: "Cesta basica", pvp_usd: 1.25, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10002-65", ref: "10002", nombre: "Compotas Osole", categoria: "Cesta basica", pvp_usd: 1.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10242-66", ref: "10242", nombre: "Harina Juana 1 kg", categoria: "Cesta basica", pvp_usd: 1.2, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10128-67", ref: "10128", nombre: "Harina Mary Leudante", categoria: "Cesta basica", pvp_usd: 1.4, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10127-68", ref: "10127", nombre: "Harina Mary todo uso", categoria: "Cesta basica", pvp_usd: 1.4, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10126-69", ref: "10126", nombre: "Harina Pan", categoria: "Cesta basica", pvp_usd: 1.4, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10198-70", ref: "10198", nombre: "Leche condensada 395gr", categoria: "Cesta basica", pvp_usd: 2.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10225-71", ref: "10225", nombre: "Leche dobón 200 gr", categoria: "Cesta basica", pvp_usd: 3.2, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10122-72", ref: "10122", nombre: "Leche Dobon 120 gr", categoria: "Cesta basica", pvp_usd: 2.2, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10223-73", ref: "10223", nombre: "Leche Dobon 400g", categoria: "Cesta basica", pvp_usd: 6.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10251-74", ref: "10251", nombre: "Leche en polvo campiña 400 gr", categoria: "Cesta basica", pvp_usd: 8.8, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10095-75", ref: "10095", nombre: "Leche Pastoreña completa", categoria: "Cesta basica", pvp_usd: 3.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10097-76", ref: "10097", nombre: "Leche Pastoreña desc deslactosa Pasto", categoria: "Cesta basica", pvp_usd: 3.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10096-77", ref: "10096", nombre: "Leche Pastoreña descremada", categoria: "Cesta basica", pvp_usd: 3.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10219-78", ref: "10219", nombre: "Maizina Americana 90g", categoria: "Cesta basica", pvp_usd: 2.15, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10107-79", ref: "10107", nombre: "Mantequilla Deline 250 gr", categoria: "Cesta basica", pvp_usd: 2.2, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10185-80", ref: "10185", nombre: "Mavesa 250 gr", categoria: "Cesta basica", pvp_usd: 2.2, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10038-81", ref: "10038", nombre: "Mavesa 500 gr", categoria: "Cesta basica", pvp_usd: 3.8, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10276-82", ref: "10276", nombre: "Papelon", categoria: "Cesta basica", pvp_usd: 1.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10104-83", ref: "10104", nombre: "Sal celestial", categoria: "Cesta basica", pvp_usd: 0.8, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10194-84", ref: "10194", nombre: "Vinagre 500", categoria: "Cesta basica", pvp_usd: 1.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10074-85", ref: "10074", nombre: "Cricri", categoria: "Chocolates", pvp_usd: 1.75, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10071-86", ref: "10071", nombre: "Dandy", categoria: "Chocolates", pvp_usd: 0.7, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10041-87", ref: "10041", nombre: "Flaquito chocolate", categoria: "Chocolates", pvp_usd: 0.9, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10070-88", ref: "10070", nombre: "Flaquito Nevado", categoria: "Chocolates", pvp_usd: 0.9, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10266-89", ref: "10266", nombre: "Galak chocolate 30g", categoria: "Chocolates", pvp_usd: 1.75, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10075-90", ref: "10075", nombre: "Ovomaltina", categoria: "Chocolates", pvp_usd: 2.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10077-91", ref: "10077", nombre: "Palito", categoria: "Chocolates", pvp_usd: 0.6, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10275-92", ref: "10275", nombre: "Pinguinos", categoria: "Chocolates", pvp_usd: 1.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10072-93", ref: "10072", nombre: "Pirulín Mostrador", categoria: "Chocolates", pvp_usd: 0.7, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10076-94", ref: "10076", nombre: "Pirulin dispensador", categoria: "Chocolates", pvp_usd: 3.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10267-95", ref: "10267", nombre: "Rikity chocolate 30g", categoria: "Chocolates", pvp_usd: 1.75, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10073-96", ref: "10073", nombre: "Savoy", categoria: "Chocolates", pvp_usd: 1.75, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10268-97", ref: "10268", nombre: "Savoy chocolate 70g", categoria: "Chocolates", pvp_usd: 3.5, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10015-98", ref: "10015", nombre: "Barquillas chocolate", categoria: "Congelados", pvp_usd: 1.2, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10139-99", ref: "10139", nombre: "Barquillas mantecado", categoria: "Congelados", pvp_usd: 1.2, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10017-100", ref: "10017", nombre: "Bati bati", categoria: "Congelados", pvp_usd: 0.75, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10039-101", ref: "10039", nombre: "Huevos medio", categoria: "Congelados", pvp_usd: 3.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10057-102", ref: "10057", nombre: "Masa facil", categoria: "Congelados", pvp_usd: 1.5, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10014-103", ref: "10014", nombre: "Paletas Chocolate", categoria: "Congelados", pvp_usd: 0.85, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10151-104", ref: "10151", nombre: "Paletas citricas", categoria: "Congelados", pvp_usd: 0.4, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10279-105", ref: "10279", nombre: "Paletas con leche condensada", categoria: "Congelados", pvp_usd: 1.7, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10153-106", ref: "10153", nombre: "Queso Blanco", categoria: "Congelados", pvp_usd: 10.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10060-107", ref: "10060", nombre: "Queso Guayamano 1k", categoria: "Congelados", pvp_usd: 8.4, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10035-108", ref: "10035", nombre: "Queso Guayamano pequeño", categoria: "Congelados", pvp_usd: 4.9, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10056-109", ref: "10056", nombre: "Tequeños 25 unid", categoria: "Congelados", pvp_usd: 2.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10199-110", ref: "10199", nombre: "Yogures", categoria: "Congelados", pvp_usd: 1.5, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10145-111", ref: "10145", nombre: "Cubito", categoria: "Cubitos, gut y sobres", pvp_usd: 0.35, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10102-112", ref: "10102", nombre: "Gut adobo", categoria: "Cubitos, gut y sobres", pvp_usd: 0.8, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10144-113", ref: "10144", nombre: "Gut Ajo", categoria: "Cubitos, gut y sobres", pvp_usd: 1.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10146-114", ref: "10146", nombre: "Gut Bicarbonato", categoria: "Cubitos, gut y sobres", pvp_usd: 0.8, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10243-115", ref: "10243", nombre: "Gut color onoto", categoria: "Cubitos, gut y sobres", pvp_usd: 1.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10244-116", ref: "10244", nombre: "Gut colorante", categoria: "Cubitos, gut y sobres", pvp_usd: 0.8, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10142-117", ref: "10142", nombre: "Gut Pollo", categoria: "Cubitos, gut y sobres", pvp_usd: 0.8, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10143-118", ref: "10143", nombre: "Gut salsa espaguetis", categoria: "Cubitos, gut y sobres", pvp_usd: 1.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10110-119", ref: "10110", nombre: "Sopa Maggi Pollo", categoria: "Cubitos, gut y sobres", pvp_usd: 1.9, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10094-120", ref: "10094", nombre: "Atún El Rey", categoria: "Enlatados", pvp_usd: 2.2, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10124-121", ref: "10124", nombre: "Diablitos 115 gr", categoria: "Enlatados", pvp_usd: 3.3, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10125-122", ref: "10125", nombre: "Diablitos 54 gr", categoria: "Enlatados", pvp_usd: 2.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10123-123", ref: "10123", nombre: "Sardinas de tomate", categoria: "Enlatados", pvp_usd: 1.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10215-124", ref: "10215", nombre: "Club Social 156 gr", categoria: "Galletas", pvp_usd: 2.5, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10079-125", ref: "10079", nombre: "Cococrunch", categoria: "Galletas", pvp_usd: 1.5, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10078-126", ref: "10078", nombre: "Cocosete", categoria: "Galletas", pvp_usd: 1.25, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10084-127", ref: "10084", nombre: "Galleta Crack-it", categoria: "Galletas", pvp_usd: 0.16, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10083-128", ref: "10083", nombre: "Galleta de Soda", categoria: "Galletas", pvp_usd: 2.5, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10081-129", ref: "10081", nombre: "Galleta Maria Caledonia", categoria: "Galletas", pvp_usd: 1.7, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10068-130", ref: "10068", nombre: "Galleta Maria Puig", categoria: "Galletas", pvp_usd: 2.4, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10274-131", ref: "10274", nombre: "Galleta tip top 96g", categoria: "Galletas", pvp_usd: 1.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10280-132", ref: "10280", nombre: "Galleticas chipsahoy paque", categoria: "Galletas", pvp_usd: 1.3, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10082-133", ref: "10082", nombre: "Marilu", categoria: "Galletas", pvp_usd: 3.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10220-134", ref: "10220", nombre: "Oreo 32 g", categoria: "Galletas", pvp_usd: 0.7, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10221-135", ref: "10221", nombre: "Oreo de tubo 96g", categoria: "Galletas", pvp_usd: 2.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10047-136", ref: "10047", nombre: "Samba chocolate", categoria: "Galletas", pvp_usd: 1.25, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10138-137", ref: "10138", nombre: "Samba fresa", categoria: "Galletas", pvp_usd: 1.25, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10033-138", ref: "10033", nombre: "Sussy", categoria: "Galletas", pvp_usd: 1.25, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10085-139", ref: "10085", nombre: "Big bon Chupeta", categoria: "Golosinas", pvp_usd: 0.2, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10111-140", ref: "10111", nombre: "Caramelos Chao", categoria: "Golosinas", pvp_usd: 0.05, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10030-141", ref: "10030", nombre: "Caramelos Freegells", categoria: "Golosinas", pvp_usd: 0.4, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10114-142", ref: "10114", nombre: "Chicle agogo fruta", categoria: "Golosinas", pvp_usd: 0.4, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10113-143", ref: "10113", nombre: "Chicle agogo menta", categoria: "Golosinas", pvp_usd: 0.25, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10257-144", ref: "10257", nombre: "Chicle Trident", categoria: "Golosinas", pvp_usd: 0.9, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10115-145", ref: "10115", nombre: "Trululu sobresito", categoria: "Golosinas", pvp_usd: 1.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10134-146", ref: "10134", nombre: "Caraotas Negras 454 gr Pantera", categoria: "Granos", pvp_usd: 1.7, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10135-147", ref: "10135", nombre: "Lentejas 454 gr Pantera", categoria: "Granos", pvp_usd: 1.9, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10231-148", ref: "10231", nombre: "Maíz de cotufa 500 gr Pantera", categoria: "Granos", pvp_usd: 1.8, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10229-149", ref: "10229", nombre: "Maiz de cotufa 250 gr Pantera", categoria: "Granos", pvp_usd: 1.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10270-150", ref: "10270", nombre: "Alkaline AA2", categoria: "Insumos", pvp_usd: 1.5, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10271-151", ref: "10271", nombre: "Alkaline AAA2", categoria: "Insumos", pvp_usd: 1.5, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10247-152", ref: "10247", nombre: "Bombillo 18w", categoria: "Insumos", pvp_usd: 2.2, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10269-153", ref: "10269", nombre: "Esponja brillo", categoria: "Insumos", pvp_usd: 1.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10248-154", ref: "10248", nombre: "Esponja doble uso", categoria: "Insumos", pvp_usd: 1.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10137-155", ref: "10137", nombre: "Pega loca", categoria: "Insumos", pvp_usd: 0.7, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10256-156", ref: "10256", nombre: "Velas", categoria: "Insumos", pvp_usd: 0.5, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10141-157", ref: "10141", nombre: "Yesquero", categoria: "Insumos", pvp_usd: 0.25, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10130-158", ref: "10130", nombre: "Mayonesa Mavesa 175 gr", categoria: "Mayonesa, salsas y queso fundido", pvp_usd: 2.6, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10129-159", ref: "10129", nombre: "Mayonesa Mavesa 445 gr", categoria: "Mayonesa, salsas y queso fundido", pvp_usd: 4.6, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10133-160", ref: "10133", nombre: "Riquesa 200 gr", categoria: "Mayonesa, salsas y queso fundido", pvp_usd: 5.15, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10195-161", ref: "10195", nombre: "Salsa de ajo", categoria: "Mayonesa, salsas y queso fundido", pvp_usd: 1.1, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10196-162", ref: "10196", nombre: "Salsa de inglesa", categoria: "Mayonesa, salsas y queso fundido", pvp_usd: 1.2, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10197-163", ref: "10197", nombre: "Salsa de soya", categoria: "Mayonesa, salsas y queso fundido", pvp_usd: 1.2, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10132-164", ref: "10132", nombre: "Salsa de tomate Heinz 198 gr", categoria: "Mayonesa, salsas y queso fundido", pvp_usd: 1.9, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10131-165", ref: "10131", nombre: "Salsa de tomate Heinz 397 gr", categoria: "Mayonesa, salsas y queso fundido", pvp_usd: 2.95, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10233-166", ref: "10233", nombre: "Salsa tripak", categoria: "Mayonesa, salsas y queso fundido", pvp_usd: 2.9, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10227-167", ref: "10227", nombre: "Acetaminofen", categoria: "Medicamentos", pvp_usd: 0.2, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10204-168", ref: "10204", nombre: "atamel", categoria: "Medicamentos", pvp_usd: 0.4, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10226-169", ref: "10226", nombre: "Ibuprofeno", categoria: "Medicamentos", pvp_usd: 0.5, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10228-170", ref: "10228", nombre: "Loratadina", categoria: "Medicamentos", pvp_usd: 0.3, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10205-171", ref: "10205", nombre: "teragrip", categoria: "Medicamentos", pvp_usd: 1.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10086-172", ref: "10086", nombre: "Afeitadora azul", categoria: "No alimento", pvp_usd: 0.85, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10087-173", ref: "10087", nombre: "Afeitadora rosada", categoria: "No alimento", pvp_usd: 0.85, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10058-174", ref: "10058", nombre: "Axion crema 150g", categoria: "No alimento", pvp_usd: 1.4, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10212-175", ref: "10212", nombre: "Axion crema 235 g", categoria: "No alimento", pvp_usd: 2.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10200-176", ref: "10200", nombre: "Cloro Kris", categoria: "No alimento", pvp_usd: 1.7, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10001-177", ref: "10001", nombre: "Crema Dental", categoria: "No alimento", pvp_usd: 1.5, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10216-178", ref: "10216", nombre: "Desinfectante 1 lt", categoria: "No alimento", pvp_usd: 1.9, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10273-179", ref: "10273", nombre: "Desodorante Every Night", categoria: "No alimento", pvp_usd: 2.75, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10272-180", ref: "10272", nombre: "Desodorante Gillet", categoria: "No alimento", pvp_usd: 4.1, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10023-181", ref: "10023", nombre: "Desodorantes sobre", categoria: "No alimento", pvp_usd: 1.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10021-182", ref: "10021", nombre: "Detergente Alive 1 kg", categoria: "No alimento", pvp_usd: 3.4, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10193-183", ref: "10193", nombre: "Detergente alive 500 gr", categoria: "No alimento", pvp_usd: 1.7, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10259-184", ref: "10259", nombre: "Detergente alive 800 gr", categoria: "No alimento", pvp_usd: 3.2, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10189-185", ref: "10189", nombre: "Detergente las llaves 900 gr", categoria: "No alimento", pvp_usd: 3.4, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10092-186", ref: "10092", nombre: "Jabón de baño rexona", categoria: "No alimento", pvp_usd: 2.3, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10188-187", ref: "10188", nombre: "Jabón Protex", categoria: "No alimento", pvp_usd: 1.5, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10187-188", ref: "10187", nombre: "Jabon en panela las llaves 250 g", categoria: "No alimento", pvp_usd: 1.7, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10236-189", ref: "10236", nombre: "Jabon panela alive", categoria: "No alimento", pvp_usd: 0.9, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10112-190", ref: "10112", nombre: "Lavaplatos Oso Blanco", categoria: "No alimento", pvp_usd: 2.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10091-191", ref: "10091", nombre: "Nutribela sobre", categoria: "No alimento", pvp_usd: 0.9, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10040-192", ref: "10040", nombre: "Pañales", categoria: "No alimento", pvp_usd: 0.4, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10106-193", ref: "10106", nombre: "Papel Luciano", categoria: "No alimento", pvp_usd: 1.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10238-194", ref: "10238", nombre: "Papel Rosal", categoria: "No alimento", pvp_usd: 2.6, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10250-195", ref: "10250", nombre: "Protector diario Hugme", categoria: "No alimento", pvp_usd: 1.1, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10036-196", ref: "10036", nombre: "Shampu Head Shouders", categoria: "No alimento", pvp_usd: 0.8, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10213-197", ref: "10213", nombre: "Suavitel bolsa 180 ml", categoria: "No alimento", pvp_usd: 1.2, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10208-198", ref: "10208", nombre: "Toallas alive", categoria: "No alimento", pvp_usd: 1.3, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10240-199", ref: "10240", nombre: "Toallas alive ext morado", categoria: "No alimento", pvp_usd: 1.8, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10093-200", ref: "10093", nombre: "Toallas Alwauyss", categoria: "No alimento", pvp_usd: 1.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10237-201", ref: "10237", nombre: "Toallas humedas Hugme", categoria: "No alimento", pvp_usd: 1.9, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10277-202", ref: "10277", nombre: "Pan de sandwich Aika blanco", categoria: "Panes", pvp_usd: 1.4, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10278-203", ref: "10278", nombre: "Pan de sandwich Aika integral", categoria: "Panes", pvp_usd: 2.2, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10049-204", ref: "10049", nombre: "Bolibulls mega familia 60", categoria: "Snaks", pvp_usd: 1.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10260-205", ref: "10260", nombre: "Cheese tris 150g", categoria: "Snaks", pvp_usd: 2.4, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10016-206", ref: "10016", nombre: "Cheesking", categoria: "Snaks", pvp_usd: 1.5, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10119-207", ref: "10119", nombre: "Chesse Tris 54 gr", categoria: "Snaks", pvp_usd: 1.15, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10034-208", ref: "10034", nombre: "Doritos 45 gr", categoria: "Snaks", pvp_usd: 1.4, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10234-209", ref: "10234", nombre: "Doritos flamingo 45 gr", categoria: "Snaks", pvp_usd: 1.4, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10245-210", ref: "10245", nombre: "Parrillitas 8 gr", categoria: "Snaks", pvp_usd: 0.25, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10066-211", ref: "10066", nombre: "Pepiking", categoria: "Snaks", pvp_usd: 1.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10116-212", ref: "10116", nombre: "Pepito 25 gr", categoria: "Snaks", pvp_usd: 0.85, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10121-213", ref: "10121", nombre: "Pepito 80 gr", categoria: "Snaks", pvp_usd: 1.75, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10203-214", ref: "10203", nombre: "Pigsy familiar picante 60 g", categoria: "Snaks", pvp_usd: 1.3, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10136-215", ref: "10136", nombre: "Pigsy picante", categoria: "Snaks", pvp_usd: 0.5, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10043-216", ref: "10043", nombre: "Pringles 40 gr", categoria: "Snaks", pvp_usd: 2.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10120-217", ref: "10120", nombre: "Pringles grandes", categoria: "Snaks", pvp_usd: 4.9, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10117-218", ref: "10117", nombre: "Raquety picante", categoria: "Snaks", pvp_usd: 0.7, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10052-219", ref: "10052", nombre: "Raquety queso", categoria: "Snaks", pvp_usd: 0.7, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10235-220", ref: "10235", nombre: "Super popy 60 g", categoria: "Snaks", pvp_usd: 1.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10000-221", ref: "10000", nombre: "Takis", categoria: "Snaks", pvp_usd: 1.4, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10261-222", ref: "10261", nombre: "Tom cebolla 20gr", categoria: "Snaks", pvp_usd: 0.7, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10262-223", ref: "10262", nombre: "Tom cebolla 50gr", categoria: "Snaks", pvp_usd: 1.2, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10263-224", ref: "10263", nombre: "Tom pepito", categoria: "Snaks", pvp_usd: 1.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10118-225", ref: "10118", nombre: "Tostón Tom 28 gr", categoria: "Snaks", pvp_usd: 0.6, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10032-226", ref: "10032", nombre: "Tostón Tom 80 gr", categoria: "Snaks", pvp_usd: 1.45, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10239-227", ref: "10239", nombre: "Toston Tom 140 gr", categoria: "Snaks", pvp_usd: 2.6, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10224-228", ref: "10224", nombre: "Browni", categoria: "Tortas, galletas y ponques", pvp_usd: 2.5, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10249-229", ref: "10249", nombre: "J alfajor chocolate", categoria: "Tortas, galletas y ponques", pvp_usd: 0.75, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10207-230", ref: "10207", nombre: "J alfajor coco", categoria: "Tortas, galletas y ponques", pvp_usd: 0.7, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10012-231", ref: "10012", nombre: "J Chip ahoy", categoria: "Tortas, galletas y ponques", pvp_usd: 0.45, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10063-232", ref: "10063", nombre: "J Coquitos", categoria: "Tortas, galletas y ponques", pvp_usd: 0.55, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10218-233", ref: "10218", nombre: "J Craqueladas", categoria: "Tortas, galletas y ponques", pvp_usd: 0.5, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10064-234", ref: "10064", nombre: "J Newton", categoria: "Tortas, galletas y ponques", pvp_usd: 0.5, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10190-235", ref: "10190", nombre: "J Palmeritas", categoria: "Tortas, galletas y ponques", pvp_usd: 0.3, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10065-236", ref: "10065", nombre: "J Pasta Seca", categoria: "Tortas, galletas y ponques", pvp_usd: 0.3, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10061-237", ref: "10061", nombre: "J Polvorosas", categoria: "Tortas, galletas y ponques", pvp_usd: 0.3, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10186-238", ref: "10186", nombre: "M Chips ahoy peque", categoria: "Tortas, galletas y ponques", pvp_usd: 0.45, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10011-239", ref: "10011", nombre: "M Ponque", categoria: "Tortas, galletas y ponques", pvp_usd: 1.3, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10062-240", ref: "10062", nombre: "M Suspiros", categoria: "Tortas, galletas y ponques", pvp_usd: 0.2, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10050-241", ref: "10050", nombre: "Mani", categoria: "Tortas, galletas y ponques", pvp_usd: 0.5, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10067-242", ref: "10067", nombre: "Mani mixto", categoria: "Tortas, galletas y ponques", pvp_usd: 0.5, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10069-243", ref: "10069", nombre: "Miramar", categoria: "Tortas, galletas y ponques", pvp_usd: 0.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10051-244", ref: "10051", nombre: "Torta are, manz, f, piña", categoria: "Tortas, galletas y ponques", pvp_usd: 1.9, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10211-245", ref: "10211", nombre: "Torta esponquecito", categoria: "Tortas, galletas y ponques", pvp_usd: 1.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "PROD-10037-246", ref: "10037", nombre: "Torta marmoleada", categoria: "Tortas, galletas y ponques", pvp_usd: 3.9, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "MENU-01", ref: "M-01", nombre: "Perro Sencillo", categoria: "Comida Rápida / Menú", pvp_usd: 1.15, stock: 0, stock_minimo: 5, controla_stock: false },
+  { id: "MENU-02", ref: "M-02", nombre: "Perro con Queso", categoria: "Comida Rápida / Menú", pvp_usd: 1.5, stock: 0, stock_minimo: 5, controla_stock: false },
+  { id: "MENU-03", ref: "M-03", nombre: "Hamburguesa Simple (Pollo o Chuleta)", categoria: "Comida Rápida / Menú", pvp_usd: 2.5, stock: 0, stock_minimo: 5, controla_stock: false },
+  { id: "MENU-04", ref: "M-04", nombre: "Beto Burguer (Pollo o Chuleta)", categoria: "Comida Rápida / Menú", pvp_usd: 4.0, stock: 0, stock_minimo: 5, controla_stock: false },
+  { id: "MENU-05", ref: "M-05", nombre: "Hamburguesa Mixta (Pollo o Chuleta)", categoria: "Comida Rápida / Menú", pvp_usd: 6.0, stock: 0, stock_minimo: 5, controla_stock: false },
+  { id: "MENU-06", ref: "M-06", nombre: "Pollo a la Broaster (2 piezas + ensalada/papas/arepitas)", categoria: "Comida Rápida / Menú", pvp_usd: 4.5, stock: 0, stock_minimo: 5, controla_stock: false },
+  { id: "MENU-07", ref: "M-07", nombre: "Papas Fritas - Ración Pequeña", categoria: "Comida Rápida / Menú", pvp_usd: 2.5, stock: 0, stock_minimo: 5, controla_stock: false },
+  { id: "MENU-08", ref: "M-08", nombre: "Papas Fritas - Ración Grande", categoria: "Comida Rápida / Menú", pvp_usd: 5.0, stock: 0, stock_minimo: 5, controla_stock: false },
+  { id: "MENU-09", ref: "M-09", nombre: "Salchipapas - Ración Pequeña", categoria: "Comida Rápida / Menú", pvp_usd: 3.0, stock: 0, stock_minimo: 5, controla_stock: false },
+  { id: "MENU-10", ref: "M-10", nombre: "Salchipapas - Ración Grande", categoria: "Comida Rápida / Menú", pvp_usd: 6.0, stock: 0, stock_minimo: 5, controla_stock: false },
+  { id: "MENU-11", ref: "M-11", nombre: "Malta (Menú)", categoria: "Bebidas", pvp_usd: 0.7, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "MENU-12", ref: "M-12", nombre: "Malta 1.5L (Menú)", categoria: "Bebidas", pvp_usd: 2.6, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "MENU-13", ref: "M-13", nombre: "Jugo Justy (Menú)", categoria: "Bebidas", pvp_usd: 1.4, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "MENU-14", ref: "M-14", nombre: "Jugo del Valle 1L (Menú)", categoria: "Bebidas", pvp_usd: 1.5, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "MENU-15", ref: "M-15", nombre: "Glup 400ml (Menú)", categoria: "Bebidas", pvp_usd: 0.6, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "MENU-16", ref: "M-16", nombre: "Glup / Golden / Chinoto 1L (Menú)", categoria: "Bebidas", pvp_usd: 1.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "MENU-17", ref: "M-17", nombre: "Glup 2L (Menú)", categoria: "Bebidas", pvp_usd: 1.5, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "MENU-18", ref: "M-18", nombre: "Pepsi 2L (Menú)", categoria: "Bebidas", pvp_usd: 1.8, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "MENU-19", ref: "M-19", nombre: "Coca Cola 2L (Menú)", categoria: "Bebidas", pvp_usd: 2.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "MENU-20", ref: "M-20", nombre: "Chinoto 2L (Menú)", categoria: "Bebidas", pvp_usd: 1.5, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "MENU-21", ref: "M-21", nombre: "Gatorade (Menú)", categoria: "Bebidas", pvp_usd: 2.2, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "MENU-22", ref: "M-22", nombre: "Speed Lata (Menú)", categoria: "Bebidas", pvp_usd: 1.1, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "MENU-23", ref: "M-23", nombre: "Speed 1L (Menú)", categoria: "Bebidas", pvp_usd: 2.15, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "MENU-24", ref: "M-24", nombre: "Agua 1L (Menú)", categoria: "Bebidas", pvp_usd: 1.0, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "MENU-25", ref: "M-25", nombre: "Fruttsi (Menú)", categoria: "Bebidas", pvp_usd: 0.7, stock: 0, stock_minimo: 5, controla_stock: true },
+  { id: "MENU-26", ref: "M-26", nombre: "Jugo del Valle 500ml (Menú)", categoria: "Bebidas", pvp_usd: 1.0, stock: 0, stock_minimo: 5, controla_stock: true }
+];
+
 function setSyncBadge(text, ok = true) {
-  const el = document.getElementById("sbSyncStatus");
+  const el = document.getElementById("badge-sync") || document.getElementById("sbSyncStatus");
   if (!el) return;
   el.textContent = text;
   el.style.background = ok ? "#d8f3dc" : "#fde2e4";
@@ -11,8 +290,8 @@ function setSyncBadge(text, ok = true) {
 
 async function sbRest(path, { method = "GET", body = null, prefer = "" } = {}) {
   const headers = {
-    "apikey": SUPABASE_ANON_KEY,
-    "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+    apikey: SUPABASE_ANON_KEY,
+    Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
     "Content-Type": "application/json"
   };
   if (prefer) headers["Prefer"] = prefer;
@@ -30,4 +309,138 @@ async function sbRest(path, { method = "GET", body = null, prefer = "" } = {}) {
   if (res.status === 204) return null;
   const txt = await res.text();
   return txt ? JSON.parse(txt) : null;
+}
+
+function guardarCacheLocal(db) {
+  try {
+    localStorage.setItem(BETO_LOCAL_CACHE_KEY, JSON.stringify(db));
+  } catch (e) {
+    console.warn("No se pudo guardar caché local:", e);
+  }
+}
+
+function leerCacheLocal() {
+  try {
+    const raw = localStorage.getItem(BETO_LOCAL_CACHE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function upsertConfigSupabase(clave, valor) {
+  await sbRest("config_sistema?on_conflict=clave", {
+    method: "POST",
+    body: { clave, valor, updated_at: new Date().toISOString() },
+    prefer: "resolution=merge-duplicates,return=minimal"
+  });
+}
+
+async function upsertFilasSupabase(tabla, filas, conflictCol = "id") {
+  if (!Array.isArray(filas) || filas.length === 0) return;
+  for (let i = 0; i < filas.length; i += 100) {
+    const lote = filas.slice(i, i + 100);
+    await sbRest(`${tabla}?on_conflict=${encodeURIComponent(conflictCol)}`, {
+      method: "POST",
+      body: lote,
+      prefer: "resolution=merge-duplicates,return=minimal"
+    });
+  }
+}
+
+async function cargarEstadoDesdeSupabase(facturasSemilla = []) {
+  const cache = leerCacheLocal() || {
+    tasas: { bcv_usd: 52.4, bcv_euro: 58.8, ultima_actualizacion: "" },
+    ubicaciones: [...BETO_DEFAULT_UBICACIONES],
+    pagos_hoy: [],
+    facturas: facturasSemilla,
+    clientes: [],
+    productos: BETO_CATALOGO_INICIAL.map(p => ({ ...p })),
+    loyverseToken: ""
+  };
+
+  try {
+    setSyncBadge("⏳ Conectando Supabase...", true);
+    const [prods, clis, facs, configs] = await Promise.all([
+      sbRest("productos?select=*&order=nombre.asc"),
+      sbRest("clientes?select=*&order=nombre.asc"),
+      sbRest("facturas_credito?select=*&order=created_at.desc"),
+      sbRest("config_sistema?select=*")
+    ]);
+
+    let productosFinal = Array.isArray(prods) ? prods : [];
+    if (productosFinal.length === 0) {
+      productosFinal = BETO_CATALOGO_INICIAL.map(p => ({ ...p }));
+      await upsertFilasSupabase("productos", productosFinal, "id");
+    }
+
+    const cfgMap = new Map((Array.isArray(configs) ? configs : []).map(c => [c.clave, c.valor]));
+    const tasasFinal = cfgMap.get("tasas") || cache.tasas;
+    const ubicacionesFinal = Array.isArray(cfgMap.get("ubicaciones")) && cfgMap.get("ubicaciones").length > 0
+      ? cfgMap.get("ubicaciones")
+      : (cache.ubicaciones || [...BETO_DEFAULT_UBICACIONES]);
+    const pagosHoyFinal = Array.isArray(cfgMap.get("pagos_hoy")) ? cfgMap.get("pagos_hoy") : (cache.pagos_hoy || []);
+    const loyverseTokenFinal = typeof cfgMap.get("loyverse_token") === "string"
+      ? cfgMap.get("loyverse_token")
+      : (cache.loyverseToken || "");
+
+    const estadoFinal = {
+      tasas: tasasFinal,
+      ubicaciones: ubicacionesFinal,
+      pagos_hoy: pagosHoyFinal,
+      facturas: Array.isArray(facs) ? facs : cache.facturas,
+      clientes: Array.isArray(clis) ? clis : cache.clientes,
+      productos: productosFinal,
+      loyverseToken: loyverseTokenFinal
+    };
+
+    guardarCacheLocal(estadoFinal);
+    setSyncBadge("🟢 Supabase conectado", true);
+    return estadoFinal;
+  } catch (err) {
+    console.warn("Error cargando desde Supabase, usando caché local:", err.message);
+    if (!Array.isArray(cache.productos) || cache.productos.length === 0) {
+      cache.productos = BETO_CATALOGO_INICIAL.map(p => ({ ...p }));
+    }
+    if (!Array.isArray(cache.ubicaciones) || cache.ubicaciones.length === 0) {
+      cache.ubicaciones = [...BETO_DEFAULT_UBICACIONES];
+    }
+    setSyncBadge("🟡 Modo local / Revisar SQL", false);
+    return cache;
+  }
+}
+
+async function guardarFacturaEnSupabase(factura) {
+  guardarCacheLocal(window.state || {});
+  await upsertFilasSupabase("facturas_credito", [factura], "id");
+}
+
+async function guardarClienteEnSupabase(cliente) {
+  guardarCacheLocal(window.state || {});
+  await upsertFilasSupabase("clientes", [cliente], "id");
+}
+
+async function guardarClientesLoteEnSupabase(clientesArr) {
+  guardarCacheLocal(window.state || {});
+  await upsertFilasSupabase("clientes", clientesArr, "id");
+}
+
+async function guardarProductoEnSupabase(producto) {
+  guardarCacheLocal(window.state || {});
+  await upsertFilasSupabase("productos", [producto], "id");
+}
+
+async function guardarProductosLoteEnSupabase(productosArr) {
+  guardarCacheLocal(window.state || {});
+  await upsertFilasSupabase("productos", productosArr, "id");
+}
+
+async function guardarConfigEnSupabase(db) {
+  guardarCacheLocal(db);
+  await Promise.all([
+    upsertConfigSupabase("tasas", db.tasas),
+    upsertConfigSupabase("ubicaciones", db.ubicaciones),
+    upsertConfigSupabase("pagos_hoy", db.pagos_hoy),
+    upsertConfigSupabase("loyverse_token", db.loyverseToken || "")
+  ]);
 }
